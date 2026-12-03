@@ -29,7 +29,17 @@ DOMAINS: Dict[str, Dict[str, Any]] = {
             "mmlu_pro": 0.15,
             "arena_elo": 0.10,
         },
-        "frontier_keys": ["swe_bench_verified", "swe_bench_pro", "codeforces_elo", "livecodebench"],
+        "frontier_keys": [
+            "swe_bench_verified",
+            "swe_bench_pro",
+            "deepswe",
+            "frontierswe_v2",
+            "terminal_bench_4",
+            "programbench",
+            "fmr_ai_swe",
+            "codeforces_elo",
+            "livecodebench",
+        ],
     },
     "analytics": {
         "key": "analytics",
@@ -74,7 +84,7 @@ DOMAINS: Dict[str, Dict[str, Any]] = {
             "mmlu_pro": 0.20,
             "musr": 0.10,
         },
-        "frontier_keys": [],
+        "frontier_keys": ["automationbench_aa", "gdpval_aa", "briefcase_aa_elo"],
     },
     "legal": {
         "key": "legal",
@@ -104,7 +114,7 @@ DOMAINS: Dict[str, Dict[str, Any]] = {
             "bbh": 0.20,
             "mmlu_pro": 0.10,
         },
-        "frontier_keys": ["aime_2024"],
+        "frontier_keys": ["aime_2024", "terminal_bench_science", "frontierml"],
     },
     "cybersecurity": {
         "key": "cybersecurity",
@@ -201,7 +211,7 @@ def compute_domain_scores(
 
         # Frontier benchmark bonus / override if available
         if d_key == "coding":
-            swe = norm_scores.get("swe_bench_verified") or norm_scores.get("swe_bench_pro")
+            swe = norm_scores.get("swe_bench_verified") or norm_scores.get("deepswe") or norm_scores.get("swe_bench_pro")
             cf = norm_scores.get("codeforces_elo")
             lcb = norm_scores.get("livecodebench")
             if swe is not None:

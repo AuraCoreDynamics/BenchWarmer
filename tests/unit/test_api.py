@@ -24,7 +24,7 @@ class TestBenchWarmerAPI(unittest.TestCase):
         meta = self.bw.get_metadata()
         self.assertIn("version", meta)
         self.assertIn("canonical_sha256", meta)
-        self.assertEqual(meta.get("model_count"), "1489")
+        self.assertEqual(meta.get("model_count"), "1505")
 
         benchmarks = self.bw.list_benchmarks()
         self.assertIn("ifeval", benchmarks)
@@ -190,13 +190,13 @@ class TestBenchWarmerAPI(unittest.TestCase):
 
         # Audit all
         all_audits = self.bw.audit_all()
-        self.assertEqual(len(all_audits), 1489)
+        self.assertEqual(len(all_audits), 1505)
         # Verify highest risk comes first
         self.assertEqual(all_audits[0]["status"], "HIGH_CONTAMINATION_RISK")
 
         # Detailed models list
         detailed = self.bw.get_all_models_detailed()
-        self.assertEqual(len(detailed), 1489)
+        self.assertEqual(len(detailed), 1505)
         self.assertIn("estimated_vram_gb", detailed[0])
         self.assertIn("scores", detailed[0])
         self.assertIn("domain_scores", detailed[0])
@@ -305,6 +305,60 @@ class TestBenchWarmerAPI(unittest.TestCase):
         self.assertIsNotNone(codestral_mamba)
         self.assertEqual(codestral_mamba.primary_domain_key, "coding")
         self.assertEqual(codestral_mamba.architecture, "Mamba2ForCausalLM")
+
+    def test_14_amazon_ergo_and_late_2026_models(self):
+        ergo = self.bw.get_model("Amazon-FMR/Ergo")
+        self.assertIsNotNone(ergo)
+        self.assertEqual(ergo.org, "Amazon-FMR")
+        self.assertEqual(ergo.params_b, 1100.0)
+        self.assertEqual(ergo.active_params_b, 55.0)
+        self.assertEqual(ergo.context_length, 1048576)
+        self.assertTrue(ergo.is_moe)
+        self.assertEqual(ergo.distinctive_benchmarks["deepswe"], 74.20)
+        self.assertEqual(ergo.distinctive_benchmarks["frontierswe_v2"], 31.50)
+        self.assertEqual(ergo.distinctive_benchmarks["terminal_bench_4"], 46.20)
+        self.assertEqual(ergo.distinctive_benchmarks["fmr_ai_swe"], 65.40)
+        self.assertEqual(ergo.distinctive_benchmarks["briefcase_aa_elo"], 1615.0)
+
+        # Open-weights rivals from Ergo evaluation table
+        kimi = self.bw.get_model("moonshotai/Kimi-K3.1-Pro")
+        self.assertIsNotNone(kimi)
+        self.assertEqual(kimi.distinctive_benchmarks["deepswe"], 77.90)
+
+        glm = self.bw.get_model("zai-org/GLM-5.3")
+        self.assertIsNotNone(glm)
+        self.assertEqual(glm.distinctive_benchmarks["frontierswe_v2"], 30.20)
+
+        muse = self.bw.get_model("meta-models/Muse-Spark-Open-816B-A42B")
+        self.assertIsNotNone(muse)
+        beam = self.bw.get_model("reflection/Beam-1.0-501B-A23B")
+        self.assertIsNotNone(beam)
+        inkling = self.bw.get_model("thinkingmachines/Inkling-2-Small")
+        self.assertIsNotNone(inkling)
+        nemotron = self.bw.get_model("nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4")
+        self.assertIsNotNone(nemotron)
+
+        mistral4 = self.bw.get_model("mistralai/Mistral-Large-4-1T-A52B-Instruct")
+        self.assertIsNotNone(mistral4)
+        self.assertEqual(mistral4.distinctive_benchmarks["deepswe"], 59.10)
+
+        # Closed rivals & late-2026 frontier releases
+        opus55 = self.bw.get_model("anthropic/claude-opus-5.5")
+        self.assertIsNotNone(opus55)
+        self.assertEqual(opus55.distinctive_benchmarks["fmr_ai_swe"], 85.30)
+
+        gpt6 = self.bw.get_model("openai/gpt-6-astra")
+        self.assertIsNotNone(gpt6)
+        self.assertEqual(gpt6.distinctive_benchmarks["frontierswe_v2"], 65.50)
+
+        gpt62 = self.bw.get_model("openai/gpt-6.2-astra")
+        self.assertIsNotNone(gpt62)
+        gemini35 = self.bw.get_model("google/gemini-3.5-flash")
+        self.assertIsNotNone(gemini35)
+        ds_v4 = self.bw.get_model("deepseek-ai/DeepSeek-V4-Pro")
+        self.assertIsNotNone(ds_v4)
+        qwen38 = self.bw.get_model("Qwen/Qwen3.8-27B")
+        self.assertIsNotNone(qwen38)
 
 
 if __name__ == "__main__":

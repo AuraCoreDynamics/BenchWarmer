@@ -46,11 +46,11 @@ class TestVisionDomain(unittest.TestCase):
         )
         self.assertEqual(primary_key, "vision")
 
-    def test_seed_db_contains_1489_models_and_vision_benchmarks(self):
+    def test_seed_db_contains_1505_models_and_vision_benchmarks(self):
         bw = BenchWarmer()
         try:
             meta = bw.get_metadata()
-            self.assertEqual(meta.get("model_count"), "1489")
+            self.assertEqual(meta.get("model_count"), "1505")
             benches = bw.list_benchmarks()
             for bench in ("mmmu", "ocrbench", "docvqa", "mathvista", "vision_arena_elo"):
                 self.assertIn(bench, benches)

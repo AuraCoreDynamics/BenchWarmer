@@ -37,6 +37,18 @@ FRONTIER_BENCHMARKS = {
     "docvqa",
     "mathvista",
     "vision_arena_elo",
+    "deepswe",
+    "frontierswe_v2",
+    "terminal_bench_4",
+    "programbench",
+    "terminal_bench_science",
+    "frontierml",
+    "automationbench_aa",
+    "gdpval_aa",
+    "briefcase_aa_elo",
+    "fmr_ai_swe",
+    "fmr_ultra_long_horizon",
+    "fmr_code_quality",
 }
 
 
@@ -170,6 +182,8 @@ def populate_database(records: List[Dict], target_db: Path, schema_file: Path) -
                     score = min(100.0, fval / 30.0)
                 elif bench_name == "vision_arena_elo":
                     score = max(0.0, min(100.0, (fval - 1000.0) / 4.0))
+                elif bench_name == "briefcase_aa_elo":
+                    score = max(0.0, min(100.0, (fval - 800.0) / 10.0))
                 else:
                     score = fval
             else:
@@ -203,7 +217,7 @@ def populate_database(records: List[Dict], target_db: Path, schema_file: Path) -
     cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("version", "0.1.0"))
     cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("seed_type", "deterministic_hf_v2_arena"))
     cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("model_count", str(len(records))))
-    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("built_at", "November 2026"))
+    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("built_at", "December 2026"))
 
 
     conn.commit()

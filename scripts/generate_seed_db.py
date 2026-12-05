@@ -32,6 +32,18 @@ FRONTIER_BENCHMARKS = {
     "docvqa",
     "mathvista",
     "vision_arena_elo",
+    "deepswe",
+    "frontierswe_v2",
+    "terminal_bench_4",
+    "programbench",
+    "terminal_bench_science",
+    "frontierml",
+    "automationbench_aa",
+    "gdpval_aa",
+    "briefcase_aa_elo",
+    "fmr_ai_swe",
+    "fmr_ultra_long_horizon",
+    "fmr_code_quality",
 }
 
 MODELS_SEED_DATA = [
@@ -1737,7 +1749,11 @@ MODELS_SEED_DATA = [
         "benchmarks": {
             "ifeval": 91.20, "bbh": 90.80, "math_hard": 84.80,
             "gpqa": 75.20, "musr": 67.20, "mmlu_pro": 80.60, "arena_elo": 1395.0,
-            "swe_bench_verified": 68.80, "swe_bench_pro": 54.50, "aime_2024": 83.50, "cybergym": 62.00
+            "swe_bench_verified": 68.80, "swe_bench_pro": 54.50, "aime_2024": 83.50, "cybergym": 62.00,
+            "fmr_ai_swe": 39.40, "fmr_ultra_long_horizon": 7.50, "fmr_code_quality": 20.40,
+            "deepswe": 59.10, "frontierswe_v2": 15.80, "terminal_bench_4": 30.10,
+            "programbench": 12.70, "terminal_bench_science": 3.10, "frontierml": 12.70,
+            "automationbench_aa": 57.80, "gdpval_aa": 86.70, "briefcase_aa_elo": 1347.0
         }
     },
     {
@@ -1755,7 +1771,11 @@ MODELS_SEED_DATA = [
         "benchmarks": {
             "ifeval": 88.50, "bbh": 89.20, "math_hard": 82.50,
             "gpqa": 72.80, "musr": 64.50, "mmlu_pro": 78.40, "arena_elo": 1380.0,
-            "swe_bench_verified": 65.50, "swe_bench_pro": 51.20, "aime_2024": 81.00
+            "swe_bench_verified": 65.50, "swe_bench_pro": 51.20, "aime_2024": 81.00,
+            "fmr_ai_swe": 39.40, "fmr_ultra_long_horizon": 7.50, "fmr_code_quality": 20.40,
+            "deepswe": 59.10, "frontierswe_v2": 15.80, "terminal_bench_4": 30.10,
+            "programbench": 12.70, "terminal_bench_science": 3.10, "frontierml": 12.70,
+            "automationbench_aa": 57.80, "gdpval_aa": 86.70, "briefcase_aa_elo": 1347.0
         }
     },
     {
@@ -1773,7 +1793,11 @@ MODELS_SEED_DATA = [
         "benchmarks": {
             "ifeval": 91.00, "bbh": 90.50, "math_hard": 84.50,
             "gpqa": 74.80, "musr": 66.80, "mmlu_pro": 80.20, "arena_elo": 1392.0,
-            "swe_bench_verified": 68.20, "swe_bench_pro": 54.00, "aime_2024": 83.00
+            "swe_bench_verified": 68.20, "swe_bench_pro": 54.00, "aime_2024": 83.00,
+            "fmr_ai_swe": 39.40, "fmr_ultra_long_horizon": 7.50, "fmr_code_quality": 20.40,
+            "deepswe": 59.10, "frontierswe_v2": 15.80, "terminal_bench_4": 30.10,
+            "programbench": 12.70, "terminal_bench_science": 3.10, "frontierml": 12.70,
+            "automationbench_aa": 57.80, "gdpval_aa": 86.70, "briefcase_aa_elo": 1347.0
         }
     },
     {
@@ -2929,6 +2953,352 @@ MODELS_SEED_DATA = [
             "gpqa": 56.00, "musr": 52.00, "mmlu_pro": 68.50, "arena_elo": 1288.0,
             "swe_bench_verified": 39.00
         }
+    },
+
+    # --- Amazon FMR Ergo & Late-2026 Frontier Open-Weights Cohort ---
+    {
+        "model_id": "Amazon-FMR/Ergo",
+        "org": "Amazon-FMR",
+        "model_name": "Ergo",
+        "base_model": "Amazon-FMR/Ergo-bf16",
+        "params_b": 1100.0,
+        "active_params_b": 55.0,
+        "context_length": 1048576,
+        "architecture": "ErgoForCausalLM",
+        "license": "amazon-ergo-open-weight-license",
+        "precision": "MXFP4",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 91.80, "bbh": 91.40, "math_hard": 89.50,
+            "gpqa": 78.40, "musr": 74.20, "mmlu_pro": 85.60, "arena_elo": 1412.0,
+            "swe_bench_verified": 84.60, "swe_bench_pro": 61.80, "hle_tools": 42.50,
+            "fmr_ai_swe": 65.40, "fmr_ultra_long_horizon": 20.50, "fmr_code_quality": 32.10,
+            "deepswe": 74.20, "frontierswe_v2": 31.50, "terminal_bench_4": 46.20,
+            "programbench": 23.50, "terminal_bench_science": 21.30, "frontierml": 24.50,
+            "automationbench_aa": 70.00, "gdpval_aa": 86.20, "briefcase_aa_elo": 1615.0
+        }
+    },
+    {
+        "model_id": "Amazon-FMR/Ergo-bf16",
+        "org": "Amazon-FMR",
+        "model_name": "Ergo-bf16",
+        "base_model": None,
+        "params_b": 1100.0,
+        "active_params_b": 55.0,
+        "context_length": 1048576,
+        "architecture": "ErgoForCausalLM",
+        "license": "amazon-ergo-open-weight-license",
+        "precision": "BF16",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 91.80, "bbh": 91.40, "math_hard": 89.50,
+            "gpqa": 78.40, "musr": 74.20, "mmlu_pro": 85.60, "arena_elo": 1412.0,
+            "swe_bench_verified": 84.60, "swe_bench_pro": 61.80, "hle_tools": 42.50,
+            "fmr_ai_swe": 65.40, "fmr_ultra_long_horizon": 20.50, "fmr_code_quality": 32.10,
+            "deepswe": 74.20, "frontierswe_v2": 31.50, "terminal_bench_4": 46.20,
+            "programbench": 23.50, "terminal_bench_science": 21.30, "frontierml": 24.50,
+            "automationbench_aa": 70.00, "gdpval_aa": 86.20, "briefcase_aa_elo": 1615.0
+        }
+    },
+    {
+        "model_id": "moonshotai/Kimi-K3.1-Pro",
+        "org": "moonshotai",
+        "model_name": "Kimi-K3.1-Pro",
+        "base_model": None,
+        "params_b": 2800.0,
+        "active_params_b": 104.0,
+        "context_length": 1048576,
+        "architecture": "KimiK31ForConditionalGeneration",
+        "license": "kimi-k3.1-pro",
+        "precision": "BF16",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 93.20, "bbh": 94.60, "math_hard": 94.80,
+            "gpqa": 88.40, "musr": 82.10, "mmlu_pro": 90.80, "arena_elo": 1448.0,
+            "swe_bench_verified": 88.50, "swe_bench_pro": 65.40, "hle_tools": 56.80, "aime_2024": 94.00,
+            "mmmu": 77.80, "ocrbench": 86.20, "docvqa": 95.40,
+            "fmr_ai_swe": 58.60, "fmr_ultra_long_horizon": 13.10, "fmr_code_quality": 28.10,
+            "deepswe": 77.90, "frontierswe_v2": 29.30, "terminal_bench_4": 63.30,
+            "programbench": 24.10, "terminal_bench_science": 35.70, "frontierml": 29.60,
+            "automationbench_aa": 73.30, "gdpval_aa": 89.00, "briefcase_aa_elo": 1672.0
+        }
+    },
+    {
+        "model_id": "zai-org/GLM-5.3",
+        "org": "zai-org",
+        "model_name": "GLM-5.3",
+        "base_model": None,
+        "params_b": 753.0,
+        "active_params_b": 40.0,
+        "context_length": 1048576,
+        "architecture": "GlmMoeDsaForCausalLM",
+        "license": "glm-5.3",
+        "precision": "BF16",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 91.40, "bbh": 91.80, "math_hard": 91.20,
+            "gpqa": 82.60, "musr": 75.80, "mmlu_pro": 86.90, "arena_elo": 1418.0,
+            "swe_bench_verified": 80.20, "swe_bench_pro": 56.50, "hle_tools": 45.20, "aime_2024": 88.50,
+            "fmr_ai_swe": 44.30, "fmr_ultra_long_horizon": 9.70, "fmr_code_quality": 19.70,
+            "deepswe": 69.50, "frontierswe_v2": 30.20, "terminal_bench_4": 36.90,
+            "programbench": 14.80, "terminal_bench_science": 5.70, "frontierml": 19.60,
+            "automationbench_aa": 62.20, "gdpval_aa": 87.40, "briefcase_aa_elo": 1498.0
+        }
+    },
+    {
+        "model_id": "meta-models/Muse-Spark-Open-816B-A42B",
+        "org": "meta-models",
+        "model_name": "Muse-Spark-Open-816B-A42B",
+        "base_model": None,
+        "params_b": 816.0,
+        "active_params_b": 42.0,
+        "context_length": 1048576,
+        "architecture": "MuseSparkForConditionalGeneration",
+        "license": "muse-model-license",
+        "precision": "BF16",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 90.20, "bbh": 89.60, "math_hard": 85.40,
+            "gpqa": 76.80, "musr": 71.40, "mmlu_pro": 83.50, "arena_elo": 1396.0,
+            "swe_bench_verified": 68.40, "mmmu": 74.50, "ocrbench": 84.80, "docvqa": 93.60,
+            "fmr_ai_swe": 28.10, "fmr_ultra_long_horizon": 1.20, "fmr_code_quality": 8.30,
+            "deepswe": 56.60, "frontierswe_v2": 11.10, "terminal_bench_4": 5.10,
+            "programbench": 2.00, "terminal_bench_science": 1.00, "frontierml": 2.30,
+            "automationbench_aa": 49.70, "gdpval_aa": 86.30, "briefcase_aa_elo": 1281.0
+        }
+    },
+    {
+        "model_id": "reflection/Beam-1.0-501B-A23B",
+        "org": "reflection",
+        "model_name": "Beam-1.0-501B-A23B",
+        "base_model": None,
+        "params_b": 501.3,
+        "active_params_b": 23.4,
+        "context_length": 1048576,
+        "architecture": "BeamForCausalLM",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 89.10, "bbh": 88.40, "math_hard": 84.00,
+            "gpqa": 74.20, "musr": 69.00, "mmlu_pro": 81.80, "arena_elo": 1378.0,
+            "swe_bench_verified": 61.50,
+            "fmr_ai_swe": 26.40, "fmr_ultra_long_horizon": 0.80, "fmr_code_quality": 5.40,
+            "deepswe": 42.00, "frontierswe_v2": 9.00, "terminal_bench_4": 4.50,
+            "programbench": 2.50, "terminal_bench_science": 1.00, "frontierml": 4.10,
+            "automationbench_aa": 48.50, "gdpval_aa": 81.90, "briefcase_aa_elo": 976.0
+        }
+    },
+    {
+        "model_id": "thinkingmachines/Inkling-2-Small",
+        "org": "thinkingmachines",
+        "model_name": "Inkling-2-Small",
+        "base_model": None,
+        "params_b": 594.0,
+        "active_params_b": 17.0,
+        "context_length": 1048576,
+        "architecture": "Inkling2ForConditionalGeneration",
+        "license": "apache-2.0",
+        "precision": "MXFP8",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 91.00, "bbh": 91.20, "math_hard": 88.90,
+            "gpqa": 80.40, "musr": 74.50, "mmlu_pro": 85.20, "arena_elo": 1408.0,
+            "swe_bench_verified": 77.60, "swe_bench_pro": 53.20,
+            "mmmu": 72.40, "ocrbench": 82.50, "docvqa": 92.10,
+            "fmr_ai_swe": 51.30, "fmr_ultra_long_horizon": 6.00, "fmr_code_quality": 26.60,
+            "deepswe": 67.30, "frontierswe_v2": 25.90, "terminal_bench_4": 12.90,
+            "programbench": 12.20, "terminal_bench_science": 2.90, "frontierml": 8.80,
+            "automationbench_aa": 45.60, "gdpval_aa": 88.40, "briefcase_aa_elo": 1527.0
+        }
+    },
+    {
+        "model_id": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4",
+        "org": "nvidia",
+        "model_name": "NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4",
+        "base_model": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+        "params_b": 550.0,
+        "active_params_b": 55.0,
+        "context_length": 1048576,
+        "architecture": "NemotronHForCausalLM",
+        "license": "openmdw-1.1",
+        "precision": "NVFP4",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 89.40, "bbh": 88.90, "math_hard": 86.20,
+            "gpqa": 78.00, "musr": 72.00, "mmlu_pro": 84.10, "arena_elo": 1362.0,
+            "swe_bench_verified": 48.20,
+            "fmr_ai_swe": 4.10, "fmr_ultra_long_horizon": 0.00, "fmr_code_quality": 1.40,
+            "deepswe": 3.70, "frontierswe_v2": 3.60, "terminal_bench_4": 0.00,
+            "programbench": 0.00, "terminal_bench_science": 0.20, "frontierml": 0.00,
+            "automationbench_aa": 3.00, "gdpval_aa": 78.70, "briefcase_aa_elo": 879.0
+        }
+    },
+    {
+        "model_id": "deepseek-ai/DeepSeek-V4-Pro",
+        "org": "deepseek-ai",
+        "model_name": "DeepSeek-V4-Pro",
+        "base_model": None,
+        "params_b": 685.0,
+        "active_params_b": 37.0,
+        "context_length": 1048576,
+        "architecture": "DeepseekV4ForCausalLM",
+        "license": "mit",
+        "precision": "FP8",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 93.00, "bbh": 94.20, "math_hard": 95.60,
+            "gpqa": 89.20, "musr": 81.80, "mmlu_pro": 91.00, "arena_elo": 1452.0,
+            "swe_bench_verified": 90.20, "swe_bench_pro": 55.40, "hle_tools": 58.20,
+            "aime_2024": 95.20, "codeforces_elo": 2680.0
+        }
+    },
+    {
+        "model_id": "deepseek-ai/DeepSeek-V4.1-Flash",
+        "org": "deepseek-ai",
+        "model_name": "DeepSeek-V4.1-Flash",
+        "base_model": None,
+        "params_b": 128.0,
+        "active_params_b": 16.0,
+        "context_length": 1048576,
+        "architecture": "DeepseekV41ForCausalLM",
+        "license": "mit",
+        "precision": "FP8",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 91.50, "bbh": 92.40, "math_hard": 93.20,
+            "gpqa": 85.60, "musr": 78.40, "mmlu_pro": 88.20, "arena_elo": 1430.0,
+            "swe_bench_verified": 88.80, "swe_bench_pro": 52.00, "hle_tools": 51.40,
+            "aime_2024": 91.50
+        }
+    },
+    {
+        "model_id": "Qwen/Qwen3.8-27B",
+        "org": "Qwen",
+        "model_name": "Qwen3.8-27B",
+        "base_model": None,
+        "params_b": 27.0,
+        "active_params_b": 27.0,
+        "context_length": 262144,
+        "architecture": "Qwen3_5ForConditionalGeneration",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 91.60, "bbh": 91.80, "math_hard": 92.40,
+            "gpqa": 83.20, "musr": 76.50, "mmlu_pro": 86.80, "arena_elo": 1410.0,
+            "swe_bench_verified": 85.60, "livecodebench": 78.40, "aime_2024": 89.00,
+            "mmmu": 74.80, "ocrbench": 85.20
+        }
+    },
+    {
+        "model_id": "Qwen/Qwen3.8-Flash-Next",
+        "org": "Qwen",
+        "model_name": "Qwen3.8-Flash-Next",
+        "base_model": None,
+        "params_b": 80.0,
+        "active_params_b": 8.0,
+        "context_length": 1048576,
+        "architecture": "Qwen4ExpForConditionalGeneration",
+        "license": "qwen-community-1.0",
+        "precision": "BF16",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 90.80, "bbh": 91.00, "math_hard": 91.50,
+            "gpqa": 81.80, "musr": 75.20, "mmlu_pro": 85.80, "arena_elo": 1402.0,
+            "swe_bench_verified": 81.40, "livecodebench": 75.20, "aime_2024": 86.50,
+            "mmmu": 73.20, "ocrbench": 84.00
+        }
+    },
+
+    # --- Late-2026 Proprietary Frontier Competitors ---
+    {
+        "model_id": "anthropic/claude-opus-5.5",
+        "org": "anthropic",
+        "model_name": "claude-opus-5.5",
+        "base_model": None,
+        "params_b": None,
+        "active_params_b": None,
+        "context_length": 1000000,
+        "architecture": "Proprietary",
+        "license": "proprietary",
+        "precision": "Unknown",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 95.20, "bbh": 96.80, "math_hard": 97.20,
+            "gpqa": 94.10, "musr": 88.60, "mmlu_pro": 94.80, "arena_elo": 1495.0,
+            "swe_bench_verified": 94.40, "swe_bench_pro": 81.20, "cybergym": 85.40,
+            "hle_tools": 65.80, "aime_2024": 96.70,
+            "fmr_ai_swe": 85.30, "fmr_ultra_long_horizon": 60.10, "fmr_code_quality": 49.60,
+            "deepswe": 71.30, "frontierswe_v2": 62.30, "terminal_bench_4": 65.20,
+            "terminal_bench_science": 61.20, "automationbench_aa": 69.50,
+            "mmmu": 81.20, "ocrbench": 88.50, "docvqa": 97.10, "mathvista": 81.60, "vision_arena_elo": 1435.0
+        }
+    },
+    {
+        "model_id": "openai/gpt-6-astra",
+        "org": "openai",
+        "model_name": "gpt-6-astra",
+        "base_model": None,
+        "params_b": None,
+        "active_params_b": None,
+        "context_length": 1000000,
+        "architecture": "Proprietary",
+        "license": "proprietary",
+        "precision": "Unknown",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 95.00, "bbh": 97.10, "math_hard": 98.00,
+            "gpqa": 94.80, "musr": 89.20, "mmlu_pro": 95.10, "arena_elo": 1508.0,
+            "swe_bench_verified": 94.80, "swe_bench_pro": 82.40, "cybergym": 86.80,
+            "hle_tools": 68.40, "aime_2024": 98.20, "codeforces_elo": 2920.0,
+            "fmr_ai_swe": 80.80, "fmr_ultra_long_horizon": 44.90, "fmr_code_quality": 45.20,
+            "deepswe": 71.20, "frontierswe_v2": 65.50, "terminal_bench_4": 58.30,
+            "terminal_bench_science": 67.90, "automationbench_aa": 68.50,
+            "mmmu": 82.40, "ocrbench": 89.00, "docvqa": 96.80, "mathvista": 83.20, "vision_arena_elo": 1448.0
+        }
+    },
+    {
+        "model_id": "openai/gpt-6.2-astra",
+        "org": "openai",
+        "model_name": "gpt-6.2-astra",
+        "base_model": None,
+        "params_b": None,
+        "active_params_b": None,
+        "context_length": 1000000,
+        "architecture": "Proprietary",
+        "license": "proprietary",
+        "precision": "Unknown",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 95.60, "bbh": 97.50, "math_hard": 98.40,
+            "gpqa": 95.40, "musr": 90.10, "mmlu_pro": 95.60, "arena_elo": 1532.0,
+            "swe_bench_verified": 95.80, "swe_bench_pro": 84.60, "cybergym": 89.20,
+            "hle_tools": 71.50, "aime_2024": 98.80, "codeforces_elo": 2980.0,
+            "deepswe": 74.80, "frontierswe_v2": 68.20, "terminal_bench_4": 62.40,
+            "terminal_bench_science": 70.50,
+            "mmmu": 83.50, "ocrbench": 89.60, "docvqa": 97.20, "mathvista": 84.80, "vision_arena_elo": 1462.0
+        }
+    },
+    {
+        "model_id": "google/gemini-3.5-flash",
+        "org": "google",
+        "model_name": "gemini-3.5-flash",
+        "base_model": None,
+        "params_b": None,
+        "active_params_b": None,
+        "context_length": 1048576,
+        "architecture": "Proprietary",
+        "license": "proprietary",
+        "precision": "Unknown",
+        "is_moe": 1,
+        "benchmarks": {
+            "ifeval": 91.80, "bbh": 93.40, "math_hard": 93.80,
+            "gpqa": 86.20, "musr": 80.40, "mmlu_pro": 89.50, "arena_elo": 1428.0,
+            "swe_bench_verified": 82.40, "swe_bench_pro": 55.10, "hle_tools": 52.40,
+            "aime_2024": 91.00,
+            "mmmu": 82.60, "ocrbench": 89.20, "docvqa": 96.90, "mathvista": 83.50, "vision_arena_elo": 1438.0
+        }
     }
 ]
 
@@ -3216,6 +3586,8 @@ def build_seed_database(target_db: Path, schema_file: Path, existing_db: Path = 
                     score = min(100.0, float(val) / 30.0)
                 elif bench == "vision_arena_elo":
                     score = max(0.0, min(100.0, (float(val) - 1000.0) / 4.0))
+                elif bench == "briefcase_aa_elo":
+                    score = max(0.0, min(100.0, (float(val) - 800.0) / 10.0))
                 else:
                     score = float(val)
             else:
@@ -3244,7 +3616,7 @@ def build_seed_database(target_db: Path, schema_file: Path, existing_db: Path = 
     cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("version", "0.1.0"))
     cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("seed_type", "deterministic_hf_v2_arena"))
     cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("model_count", str(len(combined_models))))
-    cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("built_at", "November 2026"))
+    cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("built_at", "December 2026"))
 
     # Optimize and flush
     conn.commit()

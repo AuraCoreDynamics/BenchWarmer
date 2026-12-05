@@ -190,6 +190,91 @@
       full_name: "MATH-500 Benchmark (Pass@1)",
       description: "Standardized 500-problem subset of the challenging MATH dataset across all mathematical subjects."
     },
+    deepswe: {
+      name: "DeepSWE",
+      full_name: "DeepSWE Agentic Coding (Pass@1)",
+      description: "Evaluates autonomous software engineering agents on multi-step bug fixing and repository-level verification."
+    },
+    frontierswe_v2: {
+      name: "FrontierSWE v2",
+      full_name: "FrontierSWE v2 Long-Horizon Engineering",
+      description: "Ultra-long-horizon coding agent benchmark covering multi-file software engineering, optimization, and ML tasks."
+    },
+    terminal_bench_4: {
+      name: "Term-Bench 4",
+      full_name: "Terminal-Bench 4.0 (Pass@1)",
+      description: "Autonomous CLI and shell environment benchmark measuring end-to-end terminal task completion."
+    },
+    programbench: {
+      name: "ProgramBench",
+      full_name: "ProgramBench (Substantial Program Reconstruction)",
+      description: "Evaluates software engineering agents rebuilding substantial programs and systems from specifications."
+    },
+    terminal_bench_science: {
+      name: "Term-Bench Sci",
+      full_name: "Terminal-Bench Science 0.1 (Pass@1)",
+      description: "Measures complex multi-tool scientific computing workflows inside interactive terminal environments."
+    },
+    frontierml: {
+      name: "FrontierML",
+      full_name: "FrontierML Research & Engineering",
+      description: "Evaluates end-to-end machine learning engineering, experimentation, and computational science tasks."
+    },
+    automationbench_aa: {
+      name: "AutoBench-AA",
+      full_name: "AutomationBench-AA Workplace Score",
+      description: "Artificial Analysis evaluation assessing professional-grade workflow automation and multi-step tool execution."
+    },
+    gdpval_aa: {
+      name: "GDPval-AA",
+      full_name: "GDPval-AA 1.0 Economic Task Suite",
+      description: "Weighted evaluation measuring model capability across high-value, economically relevant professional tasks."
+    },
+    briefcase_aa_elo: {
+      name: "Briefcase Elo",
+      full_name: "Briefcase-AA 1.1 Knowledge Work Elo",
+      description: "Artificial Analysis Elo rating on realistic multi-artifact knowledge work (spreadsheets, memos, decks)."
+    },
+    fmr_ai_swe: {
+      name: "FMR AI SWE",
+      full_name: "FMR-Bench AI SWE (Pass@1)",
+      description: "Amazon Frontier Model Research held-out suite of real-world internal software engineering tasks."
+    },
+    fmr_ultra_long_horizon: {
+      name: "FMR Long-Hor.",
+      full_name: "FMR-Bench Ultra Long Horizon (Pass@1)",
+      description: "Amazon FMR benchmark evaluating sustained agentic execution across complex, long-running engineering projects."
+    },
+    fmr_code_quality: {
+      name: "FMR Code Qual.",
+      full_name: "FMR-Bench Code Quality Rubric",
+      description: "Rubric-scored evaluation of maintainability, correctness, and architectural quality in generated code."
+    },
+    mmmu: {
+      name: "MMMU",
+      full_name: "Massive Multi-discipline Multimodal Understanding",
+      description: "College-level multimodal benchmark spanning diagrams, charts, schematics, and scientific imagery."
+    },
+    ocrbench: {
+      name: "OCRBench",
+      full_name: "OCRBench Text & Document Recognition",
+      description: "Comprehensive evaluation of optical character recognition, scene text, and handwriting extraction."
+    },
+    docvqa: {
+      name: "DocVQA",
+      full_name: "Document Visual Question Answering",
+      description: "Evaluates structural understanding and question answering over scanned business forms, invoices, and tables."
+    },
+    mathvista: {
+      name: "MathVista",
+      full_name: "MathVista Visual Mathematical Reasoning",
+      description: "Combines visual perception with mathematical problem solving across geometric and plotted figures."
+    },
+    vision_arena_elo: {
+      name: "Vision Elo",
+      full_name: "LMSYS Vision Arena Elo Rating",
+      description: "Human preference Elo rating from blind head-to-head multimodal and visual reasoning evaluations."
+    },
     rank: {
       name: "Rank",
       full_name: "Leaderboard Rank",
@@ -316,7 +401,7 @@
     contextTargetId: null
   };
 
-  const FRONTIER_KEYS = ["swe_bench_verified", "swe_bench_pro", "cybergym", "hle_tools", "aime_2024", "codeforces_elo"];
+  const FRONTIER_KEYS = ["swe_bench_verified", "swe_bench_pro", "deepswe", "frontierswe_v2", "terminal_bench_4", "cybergym", "hle_tools", "aime_2024", "codeforces_elo"];
 
   // --- View Preset Columns ---
   const VIEW_PRESETS = {
@@ -338,6 +423,9 @@
       { key: "params_b", label: "Params", sortable: true },
       { key: "swe_bench_verified", label: "SWE-bench Ver.", sortable: true },
       { key: "swe_bench_pro", label: "SWE-bench Pro", sortable: true },
+      { key: "deepswe", label: "DeepSWE", sortable: true },
+      { key: "frontierswe_v2", label: "FrontierSWE v2", sortable: true },
+      { key: "terminal_bench_4", label: "Term-Bench 4", sortable: true },
       { key: "cybergym", label: "CyberGym", sortable: true },
       { key: "hle_tools", label: "HLE Tools", sortable: true },
       { key: "aime_2024", label: "AIME 2024", sortable: true },
@@ -953,9 +1041,9 @@
             ? m.distinctive_benchmarks[col.key]
             : (m.scores ? m.scores[col.key] : null);
           const info = BENCHMARK_INFO[col.key] || { name: col.key, full_name: col.key, description: "" };
-          const tooltip = `${info.full_name}&#10;${info.description}&#10;Score: ${val !== null && val !== undefined ? (col.key === 'codeforces_elo' ? val.toFixed(0) : val.toFixed(1)) : "N/A"}`;
+          const tooltip = `${info.full_name}&#10;${info.description}&#10;Score: ${val !== null && val !== undefined ? (col.key.endsWith('_elo') ? val.toFixed(0) : val.toFixed(1)) : "N/A"}`;
           if (val !== null && val !== undefined) {
-            const formatted = col.key === "codeforces_elo" ? val.toFixed(0) : val.toFixed(1);
+            const formatted = col.key.endsWith("_elo") ? val.toFixed(0) : val.toFixed(1);
             rowsHtml += `<td title="${tooltip}"><span class="score-num" style="color: var(--accent-cyan); font-weight: 600;">${formatted}</span></td>`;
           } else {
             rowsHtml += `<td title="${tooltip}"><span class="text-secondary">-</span></td>`;
@@ -1115,7 +1203,7 @@
             const val = distEvals[k];
             const info = BENCHMARK_INFO[k] || { name: k, full_name: k, description: "Frontier evaluation metric." };
             const tooltip = info.description ? `${info.full_name}\n${info.description}` : info.full_name;
-            const dispVal = k === "codeforces_elo" ? `${Math.round(val)} Elo` : `${val.toFixed(1)}%`;
+            const dispVal = k.endsWith("_elo") ? `${Math.round(val)} Elo` : `${val.toFixed(1)}%`;
             distHtml += `
               <div class="metric-card distinctive-metric-card" title="${tooltip}">
                 <div class="metric-card-label" style="color: var(--accent-purple);">${info.name} <span class="info-glyph">ℹ️</span></div>

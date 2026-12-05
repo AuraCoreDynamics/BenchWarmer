@@ -2749,6 +2749,186 @@ MODELS_SEED_DATA = [
             "gpqa": 49.00, "musr": 45.20, "mmlu_pro": 61.00, "arena_elo": 1252.0,
             "swe_bench_verified": 38.20, "livecodebench": 45.00
         }
+    },
+
+    # --- Expanded High-Performance Frontier & Specialized Open-Weights Models ---
+    {
+        "model_id": "Qwen/QwQ-32B",
+        "org": "Qwen",
+        "model_name": "QwQ-32B",
+        "base_model": "Qwen/Qwen2.5-32B",
+        "params_b": 32.50,
+        "active_params_b": 32.50,
+        "context_length": 131072,
+        "architecture": "Qwen2ForCausalLM",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 85.50, "bbh": 90.50, "math_hard": 95.20,
+            "gpqa": 72.50, "musr": 63.00, "mmlu_pro": 83.50, "arena_elo": 1355.0,
+            "swe_bench_verified": 48.00, "aime_2024": 85.00, "codeforces_elo": 2250.0
+        }
+    },
+    {
+        "model_id": "Qwen/Qwen2.5-Coder-14B-Instruct",
+        "org": "Qwen",
+        "model_name": "Qwen2.5-Coder-14B-Instruct",
+        "base_model": "Qwen/Qwen2.5-Coder-14B",
+        "params_b": 14.77,
+        "active_params_b": 14.77,
+        "context_length": 131072,
+        "architecture": "Qwen2ForCausalLM",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 79.20, "bbh": 78.40, "math_hard": 52.00,
+            "gpqa": 43.50, "musr": 49.20, "mmlu_pro": 67.80, "arena_elo": 1268.0,
+            "swe_bench_verified": 42.50, "livecodebench": 48.20
+        }
+    },
+    {
+        "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+        "org": "Qwen",
+        "model_name": "Qwen2.5-Coder-1.5B-Instruct",
+        "base_model": "Qwen/Qwen2.5-Coder-1.5B",
+        "params_b": 1.54,
+        "active_params_b": 1.54,
+        "context_length": 32768,
+        "architecture": "Qwen2ForCausalLM",
+        "license": "other",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 65.20, "bbh": 58.50, "math_hard": 32.40,
+            "gpqa": 31.00, "musr": 36.50, "mmlu_pro": 47.00, "arena_elo": 1145.0,
+            "swe_bench_verified": 21.00, "livecodebench": 26.50
+        }
+    },
+    {
+        "model_id": "allenai/Llama-3.1-Tulu-3-70B",
+        "org": "allenai",
+        "model_name": "Llama-3.1-Tulu-3-70B",
+        "base_model": "meta-llama/Llama-3.1-70B",
+        "params_b": 70.60,
+        "active_params_b": 70.60,
+        "context_length": 131072,
+        "architecture": "LlamaForCausalLM",
+        "license": "llama3.1",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 87.50, "bbh": 88.50, "math_hard": 74.00,
+            "gpqa": 64.50, "musr": 58.00, "mmlu_pro": 74.20, "arena_elo": 1335.0,
+            "swe_bench_verified": 42.00, "aime_2024": 54.00
+        }
+    },
+    {
+        "model_id": "allenai/Llama-3.1-Tulu-3-8B",
+        "org": "allenai",
+        "model_name": "Llama-3.1-Tulu-3-8B",
+        "base_model": "meta-llama/Llama-3.1-8B",
+        "params_b": 8.03,
+        "active_params_b": 8.03,
+        "context_length": 131072,
+        "architecture": "LlamaForCausalLM",
+        "license": "llama3.1",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 81.50, "bbh": 77.20, "math_hard": 53.50,
+            "gpqa": 47.00, "musr": 46.20, "mmlu_pro": 59.50, "arena_elo": 1248.0,
+            "swe_bench_verified": 30.00
+        }
+    },
+    {
+        "model_id": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "org": "HuggingFaceTB",
+        "model_name": "SmolLM2-1.7B-Instruct",
+        "base_model": "HuggingFaceTB/SmolLM2-1.7B",
+        "params_b": 1.71,
+        "active_params_b": 1.71,
+        "context_length": 8192,
+        "architecture": "LlamaForCausalLM",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 64.80, "bbh": 56.40, "math_hard": 28.50,
+            "gpqa": 29.50, "musr": 35.00, "mmlu_pro": 43.50, "arena_elo": 1130.0
+        }
+    },
+    {
+        "model_id": "HuggingFaceTB/SmolLM2-360M-Instruct",
+        "org": "HuggingFaceTB",
+        "model_name": "SmolLM2-360M-Instruct",
+        "base_model": "HuggingFaceTB/SmolLM2-360M",
+        "params_b": 0.36,
+        "active_params_b": 0.36,
+        "context_length": 8192,
+        "architecture": "LlamaForCausalLM",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 52.00, "bbh": 41.50, "math_hard": 15.00,
+            "gpqa": 21.00, "musr": 27.50, "mmlu_pro": 29.00, "arena_elo": 1025.0
+        }
+    },
+    {
+        "model_id": "HuggingFaceTB/SmolVLM-Instruct",
+        "org": "HuggingFaceTB",
+        "model_name": "SmolVLM-Instruct",
+        "base_model": "HuggingFaceTB/SmolVLM-Base",
+        "params_b": 2.20,
+        "active_params_b": 2.20,
+        "context_length": 8192,
+        "architecture": "Idefics3ForConditionalGeneration",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 68.50, "bbh": 65.00, "math_hard": 32.00,
+            "gpqa": 35.00, "musr": 38.00, "mmlu_pro": 48.00, "arena_elo": 1160.0,
+            "mmmu": 45.50, "ocrbench": 72.00, "docvqa": 84.50, "mathvista": 49.00, "vision_arena_elo": 1140.0
+        }
+    },
+    {
+        "model_id": "ibm-granite/granite-3.1-8b-instruct",
+        "org": "ibm-granite",
+        "model_name": "granite-3.1-8b-instruct",
+        "base_model": "ibm-granite/granite-3.1-8b-base",
+        "params_b": 8.18,
+        "active_params_b": 8.18,
+        "context_length": 128000,
+        "architecture": "GraniteForCausalLM",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 82.00, "bbh": 79.50, "math_hard": 56.40,
+            "gpqa": 48.50, "musr": 47.00, "mmlu_pro": 62.00, "arena_elo": 1260.0,
+            "swe_bench_verified": 34.00
+        }
+    },
+    {
+        "model_id": "mistralai/Mistral-Saba-24B",
+        "org": "mistralai",
+        "model_name": "Mistral-Saba-24B",
+        "base_model": None,
+        "params_b": 24.00,
+        "active_params_b": 24.00,
+        "context_length": 32768,
+        "architecture": "MistralForCausalLM",
+        "license": "apache-2.0",
+        "precision": "BF16",
+        "is_moe": 0,
+        "benchmarks": {
+            "ifeval": 84.50, "bbh": 82.40, "math_hard": 66.00,
+            "gpqa": 56.00, "musr": 52.00, "mmlu_pro": 68.50, "arena_elo": 1288.0,
+            "swe_bench_verified": 39.00
+        }
     }
 ]
 

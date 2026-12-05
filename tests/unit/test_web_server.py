@@ -1,7 +1,11 @@
 """Unit tests for the BenchWarmer Web Server API and static file serving."""
 
+import json
 from pathlib import Path
+import threading
 import unittest
+import urllib.error
+import urllib.request
 
 try:
     from starlette.testclient import TestClient
@@ -12,7 +16,7 @@ except ImportError:
     _WEB_DEPS_AVAILABLE = False
 
 from benchwarmer.api import BenchWarmer
-from benchwarmer.web.server import create_fastapi_app
+from benchwarmer.web.server import _create_stdlib_server, create_fastapi_app
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -35,13 +39,13 @@ class TestWebServer(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertIn("version", data)
-        self.assertEqual(data.get("model_count"), "1489")
+        self.assertEqual(data.get("model_count"), "1492")
 
     def test_02_get_all_models_and_filter(self):
         res = self.client.get("/api/models")
         self.assertEqual(res.status_code, 200)
         models = res.json()
-        self.assertEqual(len(models), 1489)
+        self.assertEqual(len(models), 1492)
         first = models[0]
         self.assertIn("model_id", first)
         self.assertIn("estimated_vram_gb", first)
@@ -59,7 +63,7 @@ class TestWebServer(unittest.TestCase):
         res_np = self.client.get("/api/models?hide_proprietary=true")
         self.assertEqual(res_np.status_code, 200)
         open_models = res_np.json()
-        self.assertEqual(len(open_models), 1436)
+        self.assertEqual(len(open_models), 1439)
         self.assertTrue(all(m.get("license") != "proprietary" for m in open_models))
         self.assertTrue(all(m.get("params_b") is not None for m in open_models))
 
@@ -108,7 +112,7 @@ class TestWebServer(unittest.TestCase):
         res_all = self.client.get("/api/audit")
         self.assertEqual(res_all.status_code, 200)
         audits = res_all.json()
-        self.assertEqual(len(audits), 1489)
+        self.assertEqual(len(audits), 1492)
         self.assertEqual(audits[0]["status"], "HIGH_CONTAMINATION_RISK")
 
         res_single = self.client.get("/api/audit/overfit-ai/Goodhart-Overfit-7B")
@@ -134,6 +138,50 @@ class TestWebServer(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn("BenchWarmer", res.text)
         self.assertIn("Pareto Optimal Frontier", res.text)
+
+
+class TestStdlibFallbackServer(unittest.TestCase):
+    """Verify stdlib ThreadingHTTPServer serves /static/ CSS/JS and API cleanly."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bw = BenchWarmer()
+        cls.server = _create_stdlib_server(cls.bw, "127.0.0.1", 0)
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.bw.close()
+
+    def test_static_css_js_index_and_metadata(self):
+        base = f"http://127.0.0.1:{self.port}"
+        with urllib.request.urlopen(f"{base}/") as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("text/html", resp.headers.get("Content-Type", ""))
+            self.assertIn(b"/static/styles.css", resp.read())
+
+        with urllib.request.urlopen(f"{base}/static/styles.css") as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("text/css", resp.headers.get("Content-Type", ""))
+            self.assertGreater(len(resp.read()), 1000)
+
+        with urllib.request.urlopen(f"{base}/static/app.js") as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("javascript", resp.headers.get("Content-Type", ""))
+            self.assertGreater(len(resp.read()), 1000)
+
+        with urllib.request.urlopen(f"{base}/api/metadata") as resp:
+            self.assertEqual(resp.status, 200)
+            payload = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("version", payload)
+
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(f"{base}/static/../server.py")
+        self.assertEqual(ctx.exception.code, 404)
 
 
 if __name__ == "__main__":

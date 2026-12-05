@@ -170,17 +170,54 @@ def create_fastapi_app(bw: Optional[BenchWarmer] = None, db_path: Optional[str] 
     return app
 
 
-def _run_stdlib_fallback_server(bw: BenchWarmer, host: str, port: int) -> None:
-    """Fallback standard library HTTP server when FastAPI/uvicorn are not present."""
-    from http.server import HTTPServer, SimpleHTTPRequestHandler
+_STATIC_MIME_TYPES: Dict[str, str] = {
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".html": "text/html; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+}
+
+
+def _create_stdlib_server(bw: BenchWarmer, host: str, port: int):
+    """Create a stdlib ThreadingHTTPServer when FastAPI/uvicorn are not present."""
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
     import mimetypes
+
+    static_root = STATIC_DIR.resolve()
 
     class BenchWarmerHTTPHandler(SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
-            super().__init__(*args, directory=str(STATIC_DIR), **kwargs)
+            super().__init__(*args, directory=str(static_root), **kwargs)
 
         def log_message(self, format, *args):
             pass
+
+        def _send_bytes(self, status: int, content_type: str, data: bytes) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _send_static_file(self, rel_path: str) -> None:
+            cleaned = rel_path.lstrip("/").replace("\\", "/")
+            candidate = (static_root / cleaned).resolve()
+            try:
+                candidate.relative_to(static_root)
+            except ValueError:
+                return self._send_json(404, {"detail": "Asset not found"})
+            if not candidate.is_file():
+                return self._send_json(404, {"detail": "Asset not found"})
+            ctype = _STATIC_MIME_TYPES.get(candidate.suffix.lower())
+            if ctype is None:
+                guessed, _ = mimetypes.guess_type(str(candidate))
+                ctype = guessed or "application/octet-stream"
+            return self._send_bytes(200, ctype, candidate.read_bytes())
 
         def _send_json(self, status: int, data: Any):
             payload = json.dumps(data).encode("utf-8")
@@ -260,15 +297,9 @@ def _run_stdlib_fallback_server(bw: BenchWarmer, host: str, port: int) -> None:
                 except Exception as err:
                     return self._send_json(404, {"detail": str(err)})
             elif path == "/" or path == "/index.html":
-                index_path = STATIC_DIR / "index.html"
-                if index_path.exists():
-                    data = index_path.read_bytes()
-                    self.send_response(200)
-                    self.send_header("Content-Type", "text/html; charset=utf-8")
-                    self.send_header("Content-Length", str(len(data)))
-                    self.end_headers()
-                    self.wfile.write(data)
-                    return
+                return self._send_static_file("index.html")
+            elif path.startswith("/static/"):
+                return self._send_static_file(urllib.parse.unquote(path[len("/static/"):]))
             return super().do_GET()
 
         def do_POST(self):
@@ -296,7 +327,12 @@ def _run_stdlib_fallback_server(bw: BenchWarmer, host: str, port: int) -> None:
 
             return self._send_json(404, {"detail": "Endpoint not found"})
 
-    server = HTTPServer((host, port), BenchWarmerHTTPHandler)
+    return ThreadingHTTPServer((host, port), BenchWarmerHTTPHandler)
+
+
+def _run_stdlib_fallback_server(bw: BenchWarmer, host: str, port: int) -> None:
+    """Fallback standard library HTTP server when FastAPI/uvicorn are not present."""
+    server = _create_stdlib_server(bw, host, port)
     server.serve_forever()
 
 

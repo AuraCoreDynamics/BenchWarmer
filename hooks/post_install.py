@@ -16,10 +16,32 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--install-dir", type=str, required=True)
-    parser.add_argument("--bundle-dir", type=str, default="")
-    parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--hook", type=str, default="post_install")
+    parser.add_argument(
+        "--install-dir",
+        type=str,
+        default=os.environ.get("AURASPROUT_INSTALL_DIR")
+        or os.environ.get("AURASEED_INSTALL_DIR")
+        or os.getcwd(),
+    )
+    parser.add_argument(
+        "--bundle-dir",
+        type=str,
+        default=os.environ.get("AURASPROUT_APP_ROOT")
+        or os.environ.get("AURASEED_BUNDLE_DIR")
+        or "",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.environ.get("AURASPROUT_PORT") or os.environ.get("AURASEED_PORT") or 8000),
+    )
+    parser.add_argument(
+        "--hook",
+        type=str,
+        default=os.environ.get("AURASPROUT_HOOK")
+        or os.environ.get("AURASEED_HOOK")
+        or "post_install",
+    )
     args, _ = parser.parse_known_args()
 
     install_dir = Path(args.install_dir).resolve()
@@ -51,6 +73,9 @@ def main():
 
     # Ensure web server dependencies are present in sovereign environment
     python_exe = install_dir / "Scripts" / "python.exe" if sys.platform == "win32" else install_dir / "bin" / "python"
+    if not python_exe.exists():
+        env_py = os.environ.get("AURASPROUT_PYTHON") or os.environ.get("AURASEED_PYTHON")
+        python_exe = Path(env_py) if env_py else Path(sys.executable)
     if python_exe.exists():
         print(f"[benchwarmer hook] Ensuring fastapi and uvicorn are available...")
         subprocess.run([str(python_exe), "-m", "pip", "install", "fastapi", "uvicorn"], check=False)

@@ -2,7 +2,7 @@
   "$schema": "https://auragrid.io/schemas/app.manifest.schema.json",
   "appId": "benchwarmer",
   "name": "BenchWarmer - Offline LLM Benchmark Oracle",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Offline Zero-Dependency LLM Benchmark Oracle & Pareto Routing GUI",
   "websiteUrl": "https://auracoredynamics.com",
   "repositoryUrl": "https://github.com/AuraCoreDynamics/BenchWarmer.git",

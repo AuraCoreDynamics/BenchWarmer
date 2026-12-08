@@ -354,6 +354,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_gui.add_argument("--host", default=loopback_host, help="Host interface to bind")
     p_gui.add_argument("--port", type=int, default=8765, help="Port to listen on (default: 8765)")
     p_gui.add_argument("--no-browser", action="store_true", help="Do not automatically open browser")
+    p_gui.add_argument("--web", action="store_true", help="Launch loopback HTTP web server instead of non-TCP desktop window")
     p_gui.add_argument("--tk", action="store_true", help="Launch legacy Tkinter GUI instead of Web UI")
 
     return parser
@@ -373,14 +374,22 @@ def main(argv: Optional[List[str]] = None) -> int:
             from benchwarmer.gui import launch_gui
             launch_gui(args.db)
             return 0
-        from benchwarmer.web.server import run_web_server
-        run_web_server(
+        if getattr(args, "web", False):
+            from benchwarmer.web.server import run_web_server
+            run_web_server(
+                host=args.host,
+                port=args.port,
+                open_browser=not args.no_browser,
+                db_path=args.db,
+            )
+            return 0
+        from benchwarmer.web.desktop import launch_desktop
+        return launch_desktop(
+            db_path=args.db,
             host=args.host,
             port=args.port,
             open_browser=not args.no_browser,
-            db_path=args.db,
         )
-        return 0
 
     bw = BenchWarmer(db_path=args.db)
     try:

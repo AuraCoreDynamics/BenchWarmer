@@ -182,6 +182,103 @@ _STATIC_MIME_TYPES: Dict[str, str] = {
 }
 
 
+def dispatch_api_request(
+    bw: BenchWarmer,
+    method: str,
+    full_path: str,
+    body: Optional[Dict[str, Any]] = None,
+) -> tuple[int, Any]:
+    """Dispatch a BenchWarmer /api/* request in-memory and return (status, payload)."""
+    norm_method = (method or "GET").upper()
+    parsed = urllib.parse.urlparse(full_path)
+    path = parsed.path
+    qs = urllib.parse.parse_qs(parsed.query)
+
+    if norm_method == "GET":
+        if path == "/api/metadata":
+            return 200, bw.get_metadata()
+        if path == "/api/models":
+            all_models = bw.get_all_models_detailed()
+            hide_prop = qs.get("hide_proprietary", ["false"])[0].lower() in ("true", "1")
+            if hide_prop:
+                all_models = [
+                    m for m in all_models
+                    if (m.get("license") or "").lower() != "proprietary"
+                    and (m.get("architecture") or "").lower() != "proprietary"
+                    and m.get("params_b") is not None
+                ]
+            dom = qs.get("domain", [None])[0]
+            if dom and dom.strip() and dom.strip().lower() != "all":
+                dk = dom.strip().lower()
+                all_models = [
+                    m for m in all_models
+                    if m.get("primary_domain_key") == dk
+                    or (m.get("domain_scores", {}).get(dk, 0.0) >= 60.0)
+                ]
+            q = qs.get("query", [None])[0]
+            min_p = float(qs["min_params"][0]) if "min_params" in qs else None
+            max_p = float(qs["max_params"][0]) if "max_params" in qs else None
+            if min_p is not None:
+                all_models = [m for m in all_models if m["params_b"] is not None and m["params_b"] >= min_p]
+            if max_p is not None:
+                all_models = [m for m in all_models if m["params_b"] is not None and m["params_b"] <= max_p]
+            if q and q.strip() and q.strip() != "*":
+                ql = q.strip().lower()
+                all_models = [
+                    m for m in all_models
+                    if ql in m["model_id"].lower()
+                    or ql in m["org"].lower()
+                    or ql in m["model_name"].lower()
+                    or (m["architecture"] and ql in m["architecture"].lower())
+                ]
+            return 200, all_models
+        if path.startswith("/api/models/"):
+            mid = urllib.parse.unquote(path[len("/api/models/"):])
+            rec = bw.get_model(mid)
+            if not rec:
+                return 404, {"detail": f"Model not found: {mid}"}
+            data = rec.to_dict()
+            try:
+                data["audit"] = bw.detect_anomalies(rec.model_id).to_dict()
+            except Exception:
+                data["audit"] = None
+            return 200, data
+        if path == "/api/pareto":
+            metric = qs.get("metric", ["hf_v2_avg"])[0]
+            max_vram = float(qs["max_vram_gb"][0]) if "max_vram_gb" in qs else None
+            quant = qs.get("quant", ["bf16"])[0]
+            pts = bw.pareto_frontier(metric=metric, max_vram_gb=max_vram, quant=quant)
+            return 200, [p.to_dict() for p in pts]
+        if path == "/api/audit":
+            return 200, bw.audit_all()
+        if path.startswith("/api/audit/"):
+            mid = urllib.parse.unquote(path[len("/api/audit/"):])
+            try:
+                rep = bw.detect_anomalies(mid)
+                return 200, rep.to_dict()
+            except Exception as err:
+                return 404, {"detail": str(err)}
+        return 404, {"detail": "Endpoint not found"}
+
+    if norm_method == "POST":
+        data = body if isinstance(body, dict) else {}
+        if path == "/api/compare":
+            model_ids = data.get("model_ids", [])
+            return 200, bw.compare_multiple(model_ids)
+        if path == "/api/score":
+            candidates = data.get("candidates", [])
+            weights = data.get("weights", {})
+            strict = bool(data.get("strict", False))
+            try:
+                scores = bw.score_candidates(candidates, weights, strict_benchmarks=strict)
+                return 200, [s.to_dict() for s in scores]
+            except ValueError as err:
+                return 400, {"detail": str(err)}
+        return 404, {"detail": "Endpoint not found"}
+
+    return 405, {"detail": f"Method not allowed: {norm_method}"}
+
+
 def _create_stdlib_server(bw: BenchWarmer, host: str, port: int):
     """Create a stdlib ThreadingHTTPServer when FastAPI/uvicorn are not present."""
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -231,71 +328,10 @@ def _create_stdlib_server(bw: BenchWarmer, host: str, port: int):
         def do_GET(self):
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
-            qs = urllib.parse.parse_qs(parsed.query)
 
-            if path == "/api/metadata":
-                return self._send_json(200, bw.get_metadata())
-            elif path == "/api/models":
-                all_models = bw.get_all_models_detailed()
-                hide_prop = qs.get("hide_proprietary", ["false"])[0].lower() in ("true", "1")
-                if hide_prop:
-                    all_models = [
-                        m for m in all_models
-                        if (m.get("license") or "").lower() != "proprietary"
-                        and (m.get("architecture") or "").lower() != "proprietary"
-                        and m.get("params_b") is not None
-                    ]
-                dom = qs.get("domain", [None])[0]
-                if dom and dom.strip() and dom.strip().lower() != "all":
-                    dk = dom.strip().lower()
-                    all_models = [
-                        m for m in all_models
-                        if m.get("primary_domain_key") == dk
-                        or (m.get("domain_scores", {}).get(dk, 0.0) >= 60.0)
-                    ]
-                q = qs.get("query", [None])[0]
-                min_p = float(qs["min_params"][0]) if "min_params" in qs else None
-                max_p = float(qs["max_params"][0]) if "max_params" in qs else None
-                if min_p is not None:
-                    all_models = [m for m in all_models if m["params_b"] is not None and m["params_b"] >= min_p]
-                if max_p is not None:
-                    all_models = [m for m in all_models if m["params_b"] is not None and m["params_b"] <= max_p]
-                if q and q.strip() and q.strip() != "*":
-                    ql = q.strip().lower()
-                    all_models = [
-                        m for m in all_models
-                        if ql in m["model_id"].lower()
-                        or ql in m["org"].lower()
-                        or ql in m["model_name"].lower()
-                        or (m["architecture"] and ql in m["architecture"].lower())
-                    ]
-                return self._send_json(200, all_models)
-            elif path.startswith("/api/models/"):
-                mid = urllib.parse.unquote(path[len("/api/models/"):])
-                rec = bw.get_model(mid)
-                if not rec:
-                    return self._send_json(404, {"detail": f"Model not found: {mid}"})
-                data = rec.to_dict()
-                try:
-                    data["audit"] = bw.detect_anomalies(rec.model_id).to_dict()
-                except Exception:
-                    data["audit"] = None
-                return self._send_json(200, data)
-            elif path == "/api/pareto":
-                metric = qs.get("metric", ["hf_v2_avg"])[0]
-                max_vram = float(qs["max_vram_gb"][0]) if "max_vram_gb" in qs else None
-                quant = qs.get("quant", ["bf16"])[0]
-                pts = bw.pareto_frontier(metric=metric, max_vram_gb=max_vram, quant=quant)
-                return self._send_json(200, [p.to_dict() for p in pts])
-            elif path == "/api/audit":
-                return self._send_json(200, bw.audit_all())
-            elif path.startswith("/api/audit/"):
-                mid = urllib.parse.unquote(path[len("/api/audit/"):])
-                try:
-                    rep = bw.detect_anomalies(mid)
-                    return self._send_json(200, rep.to_dict())
-                except Exception as err:
-                    return self._send_json(404, {"detail": str(err)})
+            if path.startswith("/api/"):
+                status, payload = dispatch_api_request(bw, "GET", self.path)
+                return self._send_json(status, payload)
             elif path == "/" or path == "/index.html":
                 return self._send_static_file("index.html")
             elif path.startswith("/static/"):
@@ -303,7 +339,6 @@ def _create_stdlib_server(bw: BenchWarmer, host: str, port: int):
             return super().do_GET()
 
         def do_POST(self):
-            parsed = urllib.parse.urlparse(self.path)
             length = int(self.headers.get("Content-Length", 0))
             body = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
             try:
@@ -311,21 +346,8 @@ def _create_stdlib_server(bw: BenchWarmer, host: str, port: int):
             except Exception:
                 return self._send_json(400, {"detail": "Invalid JSON payload"})
 
-            if parsed.path == "/api/compare":
-                model_ids = data.get("model_ids", [])
-                res = bw.compare_multiple(model_ids)
-                return self._send_json(200, res)
-            elif parsed.path == "/api/score":
-                candidates = data.get("candidates", [])
-                weights = data.get("weights", {})
-                strict = bool(data.get("strict", False))
-                try:
-                    scores = bw.score_candidates(candidates, weights, strict_benchmarks=strict)
-                    return self._send_json(200, [s.to_dict() for s in scores])
-                except ValueError as err:
-                    return self._send_json(400, {"detail": str(err)})
-
-            return self._send_json(404, {"detail": "Endpoint not found"})
+            status, payload = dispatch_api_request(bw, "POST", self.path, body=data)
+            return self._send_json(status, payload)
 
     return ThreadingHTTPServer((host, port), BenchWarmerHTTPHandler)
 

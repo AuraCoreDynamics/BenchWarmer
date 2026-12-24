@@ -8,13 +8,14 @@
   "repositoryUrl": "https://github.com/AuraCoreDynamics/BenchWarmer.git",
   "services": [
     {
-      "masId": "benchwarmer-oracle",
+      "masId": "benchwarmer-service",
       "displayName": "BenchWarmer Oracle Service",
       "mode": "LocalOnly",
       "runtime": "Python",
       "pythonConfig": {
         "pythonExecutable": "python",
-        "arguments": "-m benchwarmer.cli gui"
+        "serviceClass": "benchwarmer.service:BenchWarmerService",
+        "managedVenv": "auracore"
       }
     }
   ],
@@ -29,6 +30,10 @@
   "distribution": {
     "channels": [
       "stable"
+    ],
+    "managedVenvName": "auracore",
+    "compatibleMvenvs": [
+      "auracore"
     ],
     "hooks": {
       "post_install": "hooks/post_install.py"

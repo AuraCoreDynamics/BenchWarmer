@@ -158,6 +158,8 @@ def handle_rank(bw: BenchWarmer, args: argparse.Namespace) -> int:
         max_params=args.max_params,
         max_vram_gb=args.vram,
         quant=args.quant,
+        domain=args.domain,
+        exclude_contaminated=bool(args.exclude_contaminated),
     )
     headers = ["Rank", "Model ID", "Org", "Params (B)", "Arch", "HF v2 Avg", "Arena Elo"]
     rows = []
@@ -243,6 +245,8 @@ def handle_pareto(bw: BenchWarmer, args: argparse.Namespace) -> int:
         metric=args.metric,
         max_vram_gb=args.vram,
         quant=args.quant,
+        domain=args.domain,
+        exclude_contaminated=bool(args.exclude_contaminated),
     )
     headers = ["Model ID", "Params (B)", f"VRAM ({args.quant} GB)", f"Score ({args.metric})", "Efficiency (Score/GB)"]
     rows = []
@@ -324,6 +328,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_rank.add_argument("--max-params", type=float, default=None, help="Maximum parameter count (B)")
     p_rank.add_argument("--vram", type=float, default=None, help="Maximum VRAM budget (GB)")
     p_rank.add_argument("--quant", type=str, default="bf16", help="Quantization format")
+    p_rank.add_argument("--domain", type=str, default=None, help="Domain key (e.g. coding, reasoning, math, edge, general)")
+    p_rank.add_argument("--exclude-contaminated", action="store_true", help="Exclude models flagged as anomalous/contaminated")
     p_rank.add_argument("--format", choices=["table", "json", "markdown"], default="table")
 
     # score
@@ -338,6 +344,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_pareto.add_argument("--metric", type=str, default="hf_v2_avg", help="Target metric")
     p_pareto.add_argument("--vram", type=float, default=None, help="Maximum VRAM budget (GB)")
     p_pareto.add_argument("--quant", type=str, default="bf16", help="Quantization format")
+    p_pareto.add_argument("--domain", type=str, default=None, help="Domain key (e.g. coding, reasoning, math, edge, general)")
+    p_pareto.add_argument("--exclude-contaminated", action="store_true", help="Exclude models flagged as anomalous/contaminated")
     p_pareto.add_argument("--format", choices=["table", "json", "markdown"], default="table")
 
     # audit

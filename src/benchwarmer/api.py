@@ -34,6 +34,37 @@ def _sanitize_fts_query(query: str) -> str:
     return sanitized
 
 
+_DOMAIN_ALIASES: Dict[str, str] = {
+    "math": "math_science",
+    "science": "math_science",
+    "reasoning": "math_science",
+    "code": "coding",
+    "devops": "coding",
+    "security": "cybersecurity",
+    "sql": "analytics",
+    "quant": "finance",
+    "compliance": "legal",
+    "ocr": "vision",
+    "multimodal": "vision",
+    "on_device": "edge",
+}
+
+
+def _resolve_domain_key(domain: Optional[str]) -> Optional[str]:
+    """Normalize a requested domain name to a key in ``DOMAINS`` or ``None`` for general."""
+    if domain is None:
+        return None
+    norm = domain.strip().lower()
+    if not norm or norm == "general":
+        return None
+    if norm in DOMAINS:
+        return norm
+    if norm in _DOMAIN_ALIASES:
+        return _DOMAIN_ALIASES[norm]
+    valid = ", ".join(sorted(list(DOMAINS.keys()) + ["general", "reasoning", "math"]))
+    raise ValueError(f"Unknown domain '{domain}'. Valid domains include: {valid}")
+
+
 class BenchWarmer:
     """Offline Zero-Dependency LLM Benchmark Oracle."""
 
@@ -249,6 +280,23 @@ class BenchWarmer:
         """Batch retrieve ModelRecords for candidate model IDs."""
         return {mid: self.get_model(mid) for mid in model_ids}
 
+    def resolve_metadata(
+        self,
+        model_id: str,
+        *,
+        allow_online: bool = False,
+        timeout: float = 5.0,
+    ) -> Optional[Dict[str, Any]]:
+        """Resolve model metadata offline-first with optional Hugging Face proxy fallback."""
+        from benchwarmer.metadata_proxy import resolve_model_metadata
+
+        return resolve_model_metadata(
+            self,
+            model_id,
+            allow_online=allow_online,
+            timeout=timeout,
+        )
+
     def search(
         self,
         query: str,
@@ -312,8 +360,11 @@ class BenchWarmer:
         max_params: Optional[float] = None,
         max_vram_gb: Optional[float] = None,
         quant: str = "bf16",
+        domain: Optional[str] = None,
+        exclude_contaminated: bool = False,
     ) -> List[ModelSummary]:
-        """Rank models by specified metric subject to parameter bounds and VRAM constraints."""
+        """Rank models by specified metric or domain subject to parameter, VRAM, and contamination filters."""
+        domain_key = _resolve_domain_key(domain)
         conn = self._connector.get_connection()
         cursor = conn.cursor()
 
@@ -351,6 +402,31 @@ class BenchWarmer:
             order_col = "v.hf_v2_avg"
 
         where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+
+        if domain_key is None and not exclude_contaminated:
+            sql = f"""
+                SELECT m.model_id, m.org, m.params_b, m.architecture,
+                       v.hf_v2_avg, v.arena_elo_raw
+                FROM models m
+                LEFT JOIN v_leaderboard_summary v ON m.model_id = v.model_id
+                {where_sql}
+                ORDER BY {order_col} DESC NULLS LAST
+                LIMIT ?
+            """
+            params.append(limit)
+            cursor.execute(sql, tuple(params))
+            return [
+                ModelSummary(
+                    model_id=row["model_id"],
+                    org=row["org"],
+                    params_b=float(row["params_b"]) if row["params_b"] is not None else None,
+                    architecture=row["architecture"],
+                    hf_v2_avg=float(row["hf_v2_avg"]) if row["hf_v2_avg"] is not None else None,
+                    arena_elo_raw=float(row["arena_elo_raw"]) if row["arena_elo_raw"] is not None else None,
+                )
+                for row in cursor.fetchall()
+            ]
+
         sql = f"""
             SELECT m.model_id, m.org, m.params_b, m.architecture,
                    v.hf_v2_avg, v.arena_elo_raw
@@ -358,13 +434,34 @@ class BenchWarmer:
             LEFT JOIN v_leaderboard_summary v ON m.model_id = v.model_id
             {where_sql}
             ORDER BY {order_col} DESC NULLS LAST
-            LIMIT ?
         """
-        params.append(limit)
-
         cursor.execute(sql, tuple(params))
+        rows = cursor.fetchall()
+
+        if domain_key is not None:
+            scored_rows: List[Tuple[float, float, Any]] = []
+            for row in rows:
+                rec = self.get_model(row["model_id"])
+                if not rec:
+                    continue
+                d_score = float(rec.domain_scores.get(domain_key, 0.0))
+                if domain_key == "edge" and d_score <= 0.0:
+                    continue
+                fallback = float(row["hf_v2_avg"]) if row["hf_v2_avg"] is not None else -1.0
+                scored_rows.append((d_score, fallback, row))
+            scored_rows.sort(key=lambda item: (item[0], item[1], item[2]["model_id"]), reverse=True)
+            ordered_rows = [item[2] for item in scored_rows]
+        else:
+            ordered_rows = list(rows)
+
         results: List[ModelSummary] = []
-        for row in cursor.fetchall():
+        for row in ordered_rows:
+            if len(results) >= limit:
+                break
+            if exclude_contaminated:
+                rep = self.detect_anomalies(row["model_id"])
+                if rep.status != "CLEAN":
+                    continue
             results.append(
                 ModelSummary(
                     model_id=row["model_id"],
@@ -530,8 +627,11 @@ class BenchWarmer:
         metric: str = "hf_v2_avg",
         max_vram_gb: Optional[float] = None,
         quant: str = "bf16",
+        domain: Optional[str] = None,
+        exclude_contaminated: bool = False,
     ) -> List[ParetoPoint]:
         """Compute the Pareto-optimal frontier of capability score vs VRAM footprint."""
+        domain_key = _resolve_domain_key(domain)
         bits = QUANT_BITS_MAP.get(quant.lower(), 16.0)
 
         # Retrieve all models with summary view
@@ -544,25 +644,44 @@ class BenchWarmer:
         }
         metric_col = metric.lower() if metric.lower() in valid_summary_cols else "hf_v2_avg"
 
-        cursor.execute(
-            f"""
-            SELECT m.model_id, m.params_b, v.{metric_col} AS score
-            FROM models m
-            JOIN v_leaderboard_summary v ON m.model_id = v.model_id
-            WHERE m.params_b IS NOT NULL AND m.params_b > 0 AND v.{metric_col} IS NOT NULL
-            """
-        )
+        if domain_key is not None:
+            cursor.execute(
+                """
+                SELECT m.model_id, m.params_b, v.hf_v2_avg AS score
+                FROM models m
+                JOIN v_leaderboard_summary v ON m.model_id = v.model_id
+                WHERE m.params_b IS NOT NULL AND m.params_b > 0
+                """
+            )
+        else:
+            cursor.execute(
+                f"""
+                SELECT m.model_id, m.params_b, v.{metric_col} AS score
+                FROM models m
+                JOIN v_leaderboard_summary v ON m.model_id = v.model_id
+                WHERE m.params_b IS NOT NULL AND m.params_b > 0 AND v.{metric_col} IS NOT NULL
+                """
+            )
 
         candidates: List[Tuple[str, float, float, float]] = []
         for row in cursor.fetchall():
             mid = row["model_id"]
             params_b = float(row["params_b"])
-            score = float(row["score"])
             # Rule 18: unrounded exact float VRAM calculation
             vram_gb = (params_b * (bits / 8.0)) * 1.15
 
             if max_vram_gb is not None and vram_gb > max_vram_gb:
                 continue
+
+            if domain_key is not None:
+                rec = self.get_model(mid)
+                if not rec:
+                    continue
+                score = float(rec.domain_scores.get(domain_key, 0.0))
+                if domain_key == "edge" and score <= 0.0:
+                    continue
+            else:
+                score = float(row["score"])
 
             candidates.append((mid, params_b, vram_gb, score))
 
@@ -571,9 +690,14 @@ class BenchWarmer:
 
         frontier: List[ParetoPoint] = []
         max_score_so_far = -1.0
+        effective_metric = f"domain:{domain_key}" if domain_key is not None else metric
 
         for mid, params_b, vram_gb, score in candidates:
             if score > max_score_so_far:
+                if exclude_contaminated:
+                    rep = self.detect_anomalies(mid)
+                    if rep.status != "CLEAN":
+                        continue
                 efficiency_ratio = score / vram_gb if vram_gb > 0.0 else 0.0
                 frontier.append(
                     ParetoPoint(
@@ -581,7 +705,7 @@ class BenchWarmer:
                         params_b=params_b,
                         estimated_vram_gb=vram_gb,
                         quant=quant.lower(),
-                        metric=metric,
+                        metric=effective_metric,
                         score=score,
                         efficiency_ratio=efficiency_ratio,
                     )

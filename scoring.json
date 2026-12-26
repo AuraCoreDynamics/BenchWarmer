@@ -13,7 +13,9 @@
   "tags": [
     "cross-sovereignty",
     "numerical-precision-invariance",
-    "ui-wire-sync",
-    "zero-runtime-dependencies"
+    "ui-wire-sync"
+  ],
+  "authorized_runtime_dependencies": [
+    "pywebview>=5.0"
   ]
 }

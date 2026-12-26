@@ -15,7 +15,6 @@ from benchwarmer.contracts import ServiceUnavailableError
 from build_db import (
     normalize_elo,
     ingest_from_local_directory,
-    ingest_from_live_upstream,
     populate_database,
 )
 

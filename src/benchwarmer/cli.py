@@ -6,14 +6,6 @@ import sys
 from typing import Any, Dict, List, Optional
 
 from benchwarmer.api import BenchWarmer
-from benchwarmer.contracts import (
-    ModelSummary,
-    ModelRecord,
-    ModelComparisonResult,
-    CandidateScore,
-    ParetoPoint,
-    ContaminationReport,
-)
 
 
 def _format_table(headers: List[str], rows: List[List[str]]) -> str:

@@ -77,7 +77,7 @@ def main():
         env_py = os.environ.get("AURASPROUT_PYTHON") or os.environ.get("AURASEED_PYTHON")
         python_exe = Path(env_py) if env_py else Path(sys.executable)
     if python_exe.exists():
-        print(f"[benchwarmer hook] Ensuring fastapi and uvicorn are available...")
+        print("[benchwarmer hook] Ensuring fastapi and uvicorn are available...")
         subprocess.run([str(python_exe), "-m", "pip", "install", "fastapi", "uvicorn"], check=False)
 
     print("[benchwarmer hook] Post-install configuration complete.")

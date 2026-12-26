@@ -5,19 +5,12 @@ to ensure CI environments without a display server or libtk can import and test
 all view state, sorting, filtering, and clipboard export functionality.
 """
 
-from pathlib import Path
 import sys
 from typing import Any, Dict, List, Optional
 
 from benchwarmer.api import BenchWarmer
 from benchwarmer.contracts import (
     QUANT_BITS_MAP,
-    ModelSummary,
-    ModelRecord,
-    MetricDelta,
-    ModelComparisonResult,
-    ParetoPoint,
-    ContaminationReport,
 )
 
 

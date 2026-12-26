@@ -24,16 +24,6 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT_DIR / "src"))
 
 from benchwarmer.api import BenchWarmer
-from benchwarmer.contracts import (
-    QUANT_BITS_MAP,
-    ModelSummary,
-    ModelRecord,
-    MetricDelta,
-    ModelComparisonResult,
-    CandidateScore,
-    ParetoPoint,
-    ContaminationReport,
-)
 from benchwarmer.mcp import MCPServer
 from benchwarmer.gui import BenchWarmerGUIController
 
@@ -177,7 +167,7 @@ class TestAdversarialRedTeam(unittest.TestCase):
         self.assertEqual(m1, "microsoft/Phi-4")
         self.assertIn("Phi-4", self.bw._resolution_cache)
 
-        rec = self.bw.get_model("microsoft/Phi-4")
+        self.bw.get_model("microsoft/Phi-4")
         self.assertIn("microsoft/Phi-4", self.bw._model_cache)
 
         # Trigger reload
@@ -268,7 +258,7 @@ class TestAdversarialRedTeam(unittest.TestCase):
             # Search must not raise SQLite exceptions or drop tables
             results = self.bw.search(query)
             self.assertIsInstance(results, list)
-            resolved = self.bw.resolve_model_id(query)
+            self.bw.resolve_model_id(query)
             # Safe execution
 
         # Verify models table is intact

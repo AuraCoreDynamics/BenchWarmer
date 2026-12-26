@@ -37,9 +37,9 @@ def find_available_port(host: str, start_port: int, max_attempts: int = 20) -> i
 
 def create_fastapi_app(bw: Optional[BenchWarmer] = None, db_path: Optional[str] = None):
     """Create and configure FastAPI application."""
-    from fastapi import FastAPI, HTTPException, Request, Response
+    from fastapi import FastAPI, HTTPException
     from fastapi.middleware.cors import CORSMiddleware
-    from fastapi.responses import FileResponse, JSONResponse
+    from fastapi.responses import FileResponse
     from fastapi.staticfiles import StaticFiles
     from pydantic import BaseModel, Field
 
@@ -382,9 +382,10 @@ def run_web_server(
 
     # Check for FastAPI & Uvicorn
     try:
+        import importlib.util
         import uvicorn
-        from fastapi import FastAPI
-        has_fastapi = True
+
+        has_fastapi = importlib.util.find_spec("fastapi") is not None
     except ImportError:
         has_fastapi = False
 

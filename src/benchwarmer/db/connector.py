@@ -2,7 +2,6 @@
 
 import hashlib
 import importlib.resources
-import os
 import sqlite3
 import tempfile
 import threading

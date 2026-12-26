@@ -6,7 +6,6 @@ verifies convergence criteria, and validates methodology tags.
 """
 
 import json
-import os
 import sys
 import unittest
 from pathlib import Path
@@ -70,7 +69,6 @@ def main() -> int:
 
     criteria = manifest.get("convergence_criteria", {})
     min_pass_rate = criteria.get("min_test_pass_rate", 1.0)
-    min_assertions = criteria.get("min_behavioral_assertions_per_tg", 3)
 
     tag_violations = audit_tags(manifest.get("tags", []))
     if tag_violations:

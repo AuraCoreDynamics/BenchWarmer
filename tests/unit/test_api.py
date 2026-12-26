@@ -8,7 +8,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT_DIR / "src"))
 
 from benchwarmer.api import BenchWarmer
-from benchwarmer.contracts import QUANT_BITS_MAP, ModelRecord, ParetoPoint
+from benchwarmer.contracts import QUANT_BITS_MAP
 
 
 class TestBenchWarmerAPI(unittest.TestCase):
@@ -165,7 +165,7 @@ class TestBenchWarmerAPI(unittest.TestCase):
 
     def test_11_reload_cache_invalidation(self):
         # Resolve to cache it
-        res = self.bw.resolve_model_id("Llama-3.1-8B-Instruct")
+        self.bw.resolve_model_id("Llama-3.1-8B-Instruct")
         self.assertIn("Llama-3.1-8B-Instruct", self.bw._resolution_cache)
         # Reload
         self.bw.reload()

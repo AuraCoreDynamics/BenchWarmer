@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 import sqlite3
 import sys
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "src"))

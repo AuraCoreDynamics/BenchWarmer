@@ -9,7 +9,12 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from benchwarmer.api import BenchWarmer
-from benchwarmer.web.server import STATIC_DIR, dispatch_api_request, run_web_server
+from benchwarmer.web.server import (
+    DEFAULT_LOOPBACK,
+    STATIC_DIR,
+    dispatch_api_request,
+    run_web_server,
+)
 
 _LOG = logging.getLogger("benchwarmer.desktop")
 
@@ -106,7 +111,7 @@ def _set_windows_app_user_model_id() -> None:
 def launch_desktop(
     *,
     db_path: Optional[str] = None,
-    host: str = "127.0.0.1",
+    host: str = DEFAULT_LOOPBACK,
     port: int = 8765,
     open_browser: bool = True,
     fallback_to_web: bool = True,

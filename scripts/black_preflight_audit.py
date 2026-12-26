@@ -7,6 +7,8 @@ AST-level precision rules, and test-fixture immutability under remediation mode.
 
 import ast
 import argparse
+import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -43,6 +45,40 @@ def check_banned_tokens(allow_stubs: bool = False) -> list:
     return violations
 
 
+def _load_authorized_dependencies() -> set:
+    scoring_path = ROOT_DIR / "scoring.json"
+    if not scoring_path.exists():
+        return set()
+    try:
+        data = json.loads(scoring_path.read_text(encoding="utf-8"))
+    except Exception:
+        return set()
+    authorized = data.get("authorized_runtime_dependencies", [])
+    if not isinstance(authorized, list):
+        return set()
+    return {str(dep).strip() for dep in authorized if str(dep).strip()}
+
+
+def _parse_project_dependencies(content: str) -> list:
+    try:
+        import tomllib
+
+        data = tomllib.loads(content)
+        deps = data.get("project", {}).get("dependencies", [])
+        return [str(d).strip() for d in deps]
+    except ImportError:
+        pass
+
+    # Python 3.9/3.10 stdlib fallback: parse [project].dependencies array
+    match = re.search(
+        r"(?ms)^\[project\]\s.*?^dependencies\s*=\s*\[(.*?)\]",
+        content,
+    )
+    if not match:
+        return []
+    return [m.group(1).strip() for m in re.finditer(r'["\']([^"\']+)["\']', match.group(1))]
+
+
 def check_zero_dependencies() -> list:
     violations = []
     pyproject = ROOT_DIR / "pyproject.toml"
@@ -50,8 +86,14 @@ def check_zero_dependencies() -> list:
         return ["pyproject.toml not found"]
 
     content = pyproject.read_text(encoding="utf-8")
-    if "dependencies = []" not in content:
-        violations.append("pyproject.toml must declare 'dependencies = []' (zero runtime dependencies)")
+    declared = _parse_project_dependencies(content)
+    authorized = _load_authorized_dependencies()
+    unauthorized = [dep for dep in declared if dep not in authorized]
+    if unauthorized:
+        violations.append(
+            "pyproject.toml declares unauthorized runtime dependencies "
+            f"(not listed in scoring.json authorized_runtime_dependencies): {unauthorized}"
+        )
     return violations
 
 

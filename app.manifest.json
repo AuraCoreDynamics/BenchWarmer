@@ -27,6 +27,14 @@
       "description": "Launch interactive BenchWarmer GUI"
     }
   ],
+  "cliEntryPoints": [
+    {
+      "name": "benchwarmer",
+      "context": "Python",
+      "entryCommand": "-m benchwarmer.cli",
+      "description": "BenchWarmer offline LLM benchmark oracle CLI"
+    }
+  ],
   "distribution": {
     "channels": [
       "stable"

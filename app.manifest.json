@@ -6,6 +6,12 @@
   "description": "Offline Zero-Dependency LLM Benchmark Oracle & Pareto Routing GUI",
   "websiteUrl": "https://auracoredynamics.com",
   "repositoryUrl": "https://github.com/AuraCoreDynamics/BenchWarmer.git",
+  "providesContracts": [
+    {
+      "id": "auracore.benchwarmer",
+      "version": "0.1.2"
+    }
+  ],
   "services": [
     {
       "masId": "benchwarmer-service",

@@ -29,23 +29,41 @@ jobs:
           pip install --upgrade pip
           pip install .[build] build duckdb
 
-      - name: Execute Upstream Sync & Checksum Gate
+      - name: Execute Upstream Sync & New-Model Gate
         id: sync
         run: |
-          python scripts/build_db.py --check-changed
+          python scripts/build_db.py --check-changed --refresh-upstream --diff-json /tmp/holdings_diff.json
 
-      - name: Handle Data Updates
-        if: steps.sync.outputs.changed == 'true'
+      - name: Run Verification Gates
+        if: steps.sync.outputs.should_release == 'true'
         run: |
-          echo "Upstream benchmark changes detected. Checksum: ${{ steps.sync.outputs.checksum }}"
+          echo "New models discovered (+${{ steps.sync.outputs.added_count }} / -${{ steps.sync.outputs.removed_count }}). Checksum: ${{ steps.sync.outputs.checksum }}"
           python scripts/black_preflight_audit.py
           python -m unittest discover -s tests -p "test_*.py" -v
           python scripts/black_redteam_harness.py scoring.json
+
+      - name: Bump Patch Version & Render Release Notes
+        id: version
+        if: steps.sync.outputs.should_release == 'true'
+        run: |
+          python scripts/holdings_policy.py --bump-patch --github-output --render-notes /tmp/holdings_diff.json --notes-out /tmp/release_notes.md
+
+      - name: Build Artifacts
+        if: steps.sync.outputs.should_release == 'true'
+        run: |
           python scripts/make_zipapp.py
           python -m build
 
+      - name: Commit, Tag & Publish GitHub Release
+        if: steps.sync.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NEW_VER="${{ steps.version.outputs.new_version }}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add src/benchwarmer/data/benchmarks.db src/benchwarmer/data/checksum.sha256
-          git commit -m "chore(data): auto-update benchmarks.db [skip ci] (${{ steps.sync.outputs.checksum }})"
-          git push origin main
+          git add src/benchwarmer/data/benchmarks.db src/benchwarmer/data/checksum.sha256 pyproject.toml src/benchwarmer/__init__.py recipe/meta.yaml
+          git commit -m "chore(release): v${NEW_VER} (+${{ steps.sync.outputs.added_count }} / -${{ steps.sync.outputs.removed_count }} models) [skip ci]"
+          git tag "v${NEW_VER}"
+          git push origin main --follow-tags
+          gh release create "v${NEW_VER}" dist/* --title "BenchWarmer v${NEW_VER}" --notes-file /tmp/release_notes.md

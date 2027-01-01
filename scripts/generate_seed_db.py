@@ -3320,14 +3320,29 @@ def parse_params_from_name(name: str):
     return None
 
 
-def load_hf_leaderboard_models(parquet_path: Path):
+def load_hf_leaderboard_models(
+    parquet_path: Path,
+    policy: dict = None,
+    reference_date: str = None,
+    refresh: bool = False,
+):
+    from holdings_policy import (
+        apply_org_cap,
+        compute_cutoff_date,
+        evaluate_hf_row,
+        load_policy,
+    )
+
     try:
         import duckdb
     except ImportError:
         print("Warning: duckdb not installed, skipping Hugging Face parquet ingestion.")
         return []
 
-    if not parquet_path.exists():
+    policy = policy if policy is not None else load_policy()
+    cutoff_date = compute_cutoff_date(policy["rolling_window_days"], reference_date=reference_date)
+
+    if refresh or not parquet_path.exists():
         url = "https://huggingface.co/datasets/open-llm-leaderboard/contents/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet"
         try:
             print(f"Downloading Open LLM Leaderboard snapshot to {parquet_path}...")
@@ -3335,7 +3350,8 @@ def load_hf_leaderboard_models(parquet_path: Path):
             print("Download complete.")
         except Exception as e:
             print(f"Warning: Could not download Hugging Face leaderboard parquet: {e}")
-            return []
+            if not parquet_path.exists():
+                return []
 
     con = duckdb.connect()
     q = f"""
@@ -3357,17 +3373,13 @@ def load_hf_leaderboard_models(parquet_path: Path):
         MUSR,
         "MMLU-PRO" as mmlu_pro,
         "Hub \u2764\ufe0f" as likes,
-        Type
+        Type,
+        Flagged as flagged,
+        "Official Providers" as official_provider
     FROM '{parquet_path.as_posix()}'
-    WHERE Flagged = false
-      AND (("Upload To Hub Date" >= '2024-01-01' AND "Upload To Hub Date" != '') OR ("Upload To Hub Date" = '' AND "Submission Date" >= '2024-01-01'))
+    WHERE (("Upload To Hub Date" >= '{cutoff_date}' AND "Upload To Hub Date" != '') OR ("Upload To Hub Date" = '' AND "Submission Date" >= '{cutoff_date}'))
       AND IFEval IS NOT NULL AND BBH IS NOT NULL AND "MATH Lvl 5" IS NOT NULL
       AND GPQA IS NOT NULL AND MUSR IS NOT NULL AND "MMLU-PRO" IS NOT NULL
-      AND (
-          Type LIKE '%pretrained%' 
-          OR "Hub \u2764\ufe0f" >= 3
-          OR "Official Providers" = true
-      )
     ORDER BY "Hub \u2764\ufe0f" DESC, "Average \u2b06\ufe0f" DESC
     """
     rows = con.execute(q).fetchall()
@@ -3377,6 +3389,8 @@ def load_hf_leaderboard_models(parquet_path: Path):
     result = []
     for r in rows:
         row = dict(zip(cols, r))
+        if not evaluate_hf_row(row, policy, cutoff_date):
+            continue
         model_id = (row["fullname"] or "").strip()
         if not model_id or model_id in seen:
             continue
@@ -3454,14 +3468,21 @@ def load_hf_leaderboard_models(parquet_path: Path):
                 "hf_likes": row["likes"],
                 "type": row["Type"],
                 "upload_date": row["upload_date"],
-                "sub_date": row["sub_date"]
+                "sub_date": row["sub_date"],
+                "official_provider": bool(row.get("official_provider")),
             }
         })
-    return result
+    return apply_org_cap(result, policy.get("max_models_per_org"))
 
 
-def _extract_existing_models(target_db: Path, exclude_ids: set[str]) -> list[dict]:
+def _extract_existing_models(
+    target_db: Path,
+    exclude_ids: set[str],
+    cutoff_date: str = None,
+) -> list[dict]:
     """Preserve previously ingested non-curated models when duckdb/parquet is unavailable."""
+    from holdings_policy import is_within_rolling_window
+
     if not target_db.exists():
         return []
     try:
@@ -3491,6 +3512,11 @@ def _extract_existing_models(target_db: Path, exclude_ids: set[str]) -> list[dic
             raw_meta = json.loads(r["raw_metadata"]) if r["raw_metadata"] else {}
         except Exception:
             raw_meta = {}
+        if cutoff_date and (raw_meta.get("upload_date") or raw_meta.get("sub_date")):
+            if not is_within_rolling_window(
+                raw_meta.get("upload_date"), raw_meta.get("sub_date"), cutoff_date
+            ):
+                continue
         preserved.append({
             "model_id": mid,
             "org": r["org"],
@@ -3509,18 +3535,64 @@ def _extract_existing_models(target_db: Path, exclude_ids: set[str]) -> list[dic
     return preserved
 
 
-def build_seed_database(target_db: Path, schema_file: Path, existing_db: Path = None) -> str:
+def build_seed_database(
+    target_db: Path,
+    schema_file: Path,
+    existing_db: Path = None,
+    policy: dict = None,
+    reference_date: str = None,
+    refresh_upstream: bool = False,
+) -> str:
+    from holdings_policy import compute_cutoff_date, load_policy, parse_reference_date
+    from upstream_feeds import ingest_live_feeds, merge_feed_records
+
+    policy = policy if policy is not None else load_policy()
+    ref_date = parse_reference_date(reference_date)
+    cutoff_date = compute_cutoff_date(policy["rolling_window_days"], reference_date=ref_date)
+    feeds_cfg = policy.get("feeds") or {}
+
     curated_ids = {item["model_id"]: item for item in MODELS_SEED_DATA}
-    parquet_path = ROOT_DIR / "scripts" / "hf_leaderboard.parquet"
-    hf_models = load_hf_leaderboard_models(parquet_path)
-    if not hf_models:
-        source_db = existing_db if (existing_db and existing_db.exists()) else (
-            target_db if target_db.exists() else (ROOT_DIR / "src" / "benchwarmer" / "data" / "benchmarks.db")
+    hf_models: list[dict] = []
+    if (feeds_cfg.get("hf_open_llm_v2") or {}).get("enabled", True):
+        parquet_path = ROOT_DIR / "scripts" / "hf_leaderboard.parquet"
+        hf_models = load_hf_leaderboard_models(
+            parquet_path,
+            policy=policy,
+            reference_date=ref_date.isoformat(),
+            refresh=refresh_upstream,
         )
-        if source_db and source_db.exists():
-            hf_models = _extract_existing_models(source_db, set(curated_ids))
-            if hf_models:
-                print(f"Preserving {len(hf_models)} existing non-curated models from {source_db.name}.")
+        if not hf_models:
+            source_db = existing_db if (existing_db and existing_db.exists()) else (
+                target_db if target_db.exists() else (ROOT_DIR / "src" / "benchwarmer" / "data" / "benchmarks.db")
+            )
+            if source_db and source_db.exists():
+                hf_models = _extract_existing_models(source_db, set(curated_ids), cutoff_date=cutoff_date)
+                if hf_models:
+                    print(
+                        f"Preserving {len(hf_models)} existing non-curated models from {source_db.name} "
+                        f"(cutoff >= {cutoff_date})."
+                    )
+
+    live_batches, openrouter_index, feeds_summary = ingest_live_feeds(
+        policy=policy,
+        cutoff_date=cutoff_date,
+        cache_dir=ROOT_DIR / "scripts",
+        refresh=refresh_upstream,
+    )
+    if hf_models:
+        feeds_summary["hf_open_llm_v2"] = len(hf_models)
+
+    all_batches = []
+    if hf_models:
+        all_batches.append(hf_models)
+    all_batches.extend(live_batches)
+
+    combined_models = merge_feed_records(
+        curated_records=MODELS_SEED_DATA,
+        feed_records_list=all_batches,
+        openrouter_index=openrouter_index,
+        cutoff_date=cutoff_date,
+    )
 
     target_db.parent.mkdir(parents=True, exist_ok=True)
     if target_db.exists():
@@ -3531,11 +3603,6 @@ def build_seed_database(target_db: Path, schema_file: Path, existing_db: Path = 
     conn.executescript(schema_file.read_text(encoding="utf-8"))
 
     cursor = conn.cursor()
-
-    combined_models = list(MODELS_SEED_DATA)
-    for hf_item in hf_models:
-        if hf_item["model_id"] not in curated_ids:
-            combined_models.append(hf_item)
 
     print(f"Writing {len(combined_models)} models to database...")
 
@@ -3567,7 +3634,7 @@ def build_seed_database(target_db: Path, schema_file: Path, existing_db: Path = 
                 item["is_moe"],
                 item["active_params_b"],
                 "seed_sha_" + item["model_name"].lower().replace(".", "_").replace("/", "_"),
-                "2026-11-04T00:00:00Z",
+                item.get("last_modified") or "2026-11-04T00:00:00Z",
                 raw_meta
             )
         )
@@ -3590,6 +3657,11 @@ def build_seed_database(target_db: Path, schema_file: Path, existing_db: Path = 
                     score = max(0.0, min(100.0, (float(val) - 800.0) / 10.0))
                 else:
                     score = float(val)
+            elif bench.startswith("livebench_"):
+                suite = "livebench"
+                metric = "norm_score"
+                raw_score = float(val)
+                score = float(val)
             else:
                 suite = "hf_v2"
                 metric = "norm_score"
@@ -3613,10 +3685,13 @@ def build_seed_database(target_db: Path, schema_file: Path, existing_db: Path = 
     )
 
     # Populate meta_info
-    cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("version", "0.1.0"))
-    cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("seed_type", "deterministic_hf_v2_arena"))
-    cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("model_count", str(len(combined_models))))
-    cursor.execute("INSERT INTO meta_info (key, value) VALUES (?, ?)", ("built_at", "December 2026"))
+    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("version", "0.1.0"))
+    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("seed_type", "deterministic_hf_v2_arena"))
+    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("model_count", str(len(combined_models))))
+    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("built_at", ref_date.isoformat()))
+    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("rolling_window_days", str(policy["rolling_window_days"])))
+    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("cutoff_date", cutoff_date))
+    cursor.execute("INSERT OR REPLACE INTO meta_info (key, value) VALUES (?, ?)", ("feeds_summary", json.dumps(feeds_summary, sort_keys=True)))
 
     # Optimize and flush
     conn.commit()

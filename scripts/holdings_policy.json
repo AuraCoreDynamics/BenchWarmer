@@ -1,0 +1,35 @@
+{
+  "rolling_window_days": 365,
+  "drop_flagged": true,
+  "exclude_type_substrings": [
+    "merge",
+    "moerge"
+  ],
+  "tiers": {
+    "official_providers": true,
+    "pretrained_min_likes": 5,
+    "community_min_likes": 25,
+    "community_min_hf_avg": 20.0
+  },
+  "max_models_per_org": null,
+  "min_new_models_for_release": 1,
+  "feeds": {
+    "lmarena": {
+      "enabled": true,
+      "min_votes": 200
+    },
+    "swebench": {
+      "enabled": true,
+      "verified_only": true
+    },
+    "livebench": {
+      "enabled": true
+    },
+    "openrouter_metadata": {
+      "enabled": true
+    },
+    "hf_open_llm_v2": {
+      "enabled": true
+    }
+  }
+}

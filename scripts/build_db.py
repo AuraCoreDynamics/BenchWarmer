@@ -186,6 +186,15 @@ def populate_database(records: List[Dict], target_db: Path, schema_file: Path) -
                     score = max(0.0, min(100.0, (fval - 800.0) / 10.0))
                 else:
                     score = fval
+            elif bench_name.startswith("livebench_"):
+                suite = "livebench"
+                metric = "norm_score"
+                if 0.0 <= fval <= 1.0:
+                    score = fval * 100.0
+                    raw_score = fval
+                else:
+                    score = fval
+                    raw_score = fval
             else:
                 suite = "hf_v2"
                 metric = "norm_score"
@@ -235,9 +244,19 @@ def populate_database(records: List[Dict], target_db: Path, schema_file: Path) -
 def main() -> int:
     parser = argparse.ArgumentParser(description="BenchWarmer Upstream Dataset Ingestion & Checksum Gate")
     parser.add_argument("--local-snapshot-dir", type=str, default=None, help="Directory containing pre-downloaded dataset JSONs")
-    parser.add_argument("--check-changed", action="store_true", help="Compare computed checksum and set changed output")
+    parser.add_argument("--check-changed", action="store_true", help="Compare computed checksum/holdings diff and set GitHub outputs")
     parser.add_argument("--target-db", type=str, default=None, help="Target SQLite DB path")
+    parser.add_argument("--policy", type=str, default=None, help="Path to holdings_policy.json")
+    parser.add_argument("--as-of", type=str, default=None, help="Optional ISO date (YYYY-MM-DD) for deterministic rolling window")
+    parser.add_argument("--refresh-upstream", action="store_true", help="Re-download hf_leaderboard.parquet instead of reusing cache")
+    parser.add_argument("--diff-json", type=str, default=None, help="Write JSON holdings diff summary to this path")
     args = parser.parse_args()
+
+    sys.path.insert(0, str(ROOT_DIR / "scripts"))
+    from holdings_policy import compute_cutoff_date, compute_holdings_diff, load_policy
+
+    policy = load_policy(Path(args.policy) if args.policy else None)
+    cutoff_date = compute_cutoff_date(policy["rolling_window_days"], reference_date=args.as_of)
 
     target_db = Path(args.target_db) if args.target_db else ROOT_DIR / "src" / "benchwarmer" / "data" / "benchmarks.db"
     checksum_file = target_db.parent / "checksum.sha256"
@@ -248,25 +267,51 @@ def main() -> int:
         records = ingest_from_local_directory(Path(args.local_snapshot_dir))
         new_sha = populate_database(records, temp_db, schema_file)
     else:
-        # Live upstream ingestion / deterministic rebuild
-        sys.path.insert(0, str(ROOT_DIR / "scripts"))
         from generate_seed_db import build_seed_database
-        new_sha = build_seed_database(temp_db, schema_file, existing_db=target_db)
-
+        new_sha = build_seed_database(
+            temp_db,
+            schema_file,
+            existing_db=target_db,
+            policy=policy,
+            reference_date=args.as_of,
+            refresh_upstream=args.refresh_upstream,
+        )
 
     old_sha = checksum_file.read_text(encoding="utf-8").strip() if checksum_file.exists() else ""
-
     changed = (new_sha != old_sha)
+
+    diff = compute_holdings_diff(
+        target_db,
+        temp_db,
+        min_new_models_for_release=int(policy.get("min_new_models_for_release", 1)),
+    )
+    diff["cutoff_date"] = cutoff_date
+    diff["rolling_window_days"] = policy["rolling_window_days"]
+    diff["checksum"] = new_sha
+    diff["changed"] = changed
+
+    if args.diff_json:
+        diff_path = Path(args.diff_json)
+        diff_path.parent.mkdir(parents=True, exist_ok=True)
+        diff_path.write_text(json.dumps(diff, indent=2) + "\n", encoding="utf-8")
 
     if args.check_changed:
         github_output = os.environ.get("GITHUB_OUTPUT")
         if github_output:
             with open(github_output, "a", encoding="utf-8") as f:
                 f.write(f"changed={'true' if changed else 'false'}\n")
+                f.write(f"should_release={'true' if diff['should_release'] else 'false'}\n")
+                f.write(f"added_count={diff['added_count']}\n")
+                f.write(f"removed_count={diff['removed_count']}\n")
+                f.write(f"cutoff_date={cutoff_date}\n")
                 f.write(f"checksum={new_sha}\n")
 
-        if not changed:
-            print(f"Zero-diff detected: Checksum {new_sha} is identical to current store. Exiting 0.")
+        if not diff["should_release"]:
+            print(
+                f"No new models discovered (added={diff['added_count']}, removed={diff['removed_count']}, "
+                f"changed={changed}, cutoff={cutoff_date}). Skipping release; aged-out removals will fold "
+                "into the next release."
+            )
             temp_db.unlink(missing_ok=True)
             return 0
 
@@ -276,7 +321,10 @@ def main() -> int:
             target_db.unlink()
         temp_db.rename(target_db)
     checksum_file.write_text(new_sha + "\n", encoding="utf-8")
-    print(f"Database successfully updated. New Canonical SHA-256: {new_sha}")
+    print(
+        f"Database successfully updated (+{diff['added_count']} / -{diff['removed_count']} models, "
+        f"total={diff['total_new']}, cutoff={cutoff_date}). New Canonical SHA-256: {new_sha}"
+    )
     return 0
 
 
